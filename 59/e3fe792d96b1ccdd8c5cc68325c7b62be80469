@@ -1,0 +1,16 @@
+docs/VIDEO_QUALITY_POLICY.md
+  h_25498f8d57a266 4,6-9,11-14,66,82
+vonage-video-core/src/main/java/com/vonage/android/kotlin/Call.kt
+  h_25498f8d57a266 429
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "59e3fe792d96b1ccdd8c5cc68325c7b62be80469",
+  "prompts": {},
+  "humans": {
+    "h_25498f8d57a266": {
+      "author": "Manuel Vera <manuel.veranieto@vonage.com>"
+    }
+  }
+}
