@@ -1,23 +1,14 @@
 package com.vonage.android.kotlin.internal
 
-import app.cash.turbine.test
 import com.vonage.android.kotlin.internal.SubscriberVideoTier.FULL
 import com.vonage.android.kotlin.internal.SubscriberVideoTier.MEDIUM
 import com.vonage.android.kotlin.internal.SubscriberVideoTier.THUMBNAIL
-import com.vonage.android.kotlin.model.VideoBitrateConfig
-import com.vonage.android.kotlin.model.VideoBitratePreset
 import com.vonage.android.kotlin.sdk.VonageVideoSize
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 
-@OptIn(ExperimentalCoroutinesApi::class)
 class VideoQualityPolicyTest {
-
-    // region Subscriber
 
     /** Tier for a 16:9 landscape source drawn in a [w]x[h] px view. */
     private fun tier(w: Int, h: Int, current: SubscriberVideoTier = FULL, screen: Boolean = false) =
@@ -99,59 +90,4 @@ class VideoQualityPolicyTest {
         assertNull(FULL.preferredResolution(sourceIsPortrait = false))
         assertNull(FULL.frameRate)
     }
-
-    // endregion
-
-    // region Publisher
-
-    private val default = VideoBitrateConfig()
-
-    private fun publisherPreset(remotes: Int, speaking: Boolean = false, user: VideoBitrateConfig = default) =
-        PublisherVideoQualityPolicy.effectiveConfig(user, remotes, speaking).preset
-
-    @Test
-    fun `given_smallRoom_THEN_userConfigKept`() {
-        assertEquals(default, PublisherVideoQualityPolicy.effectiveConfig(default, 2, false))
-    }
-
-    @Test
-    fun `given_mediumRoom_THEN_bwSaver`() {
-        assertEquals(VideoBitratePreset.BW_SAVER, publisherPreset(3))
-        assertEquals(VideoBitratePreset.BW_SAVER, publisherPreset(6))
-    }
-
-    @Test
-    fun `given_largeRoom_THEN_extraBwSaver`() {
-        assertEquals(VideoBitratePreset.EXTRA_BW_SAVER, publisherPreset(7))
-    }
-
-    @Test
-    fun `given_speaking_THEN_userConfigKept`() {
-        assertEquals(VideoBitratePreset.DEFAULT, publisherPreset(10, speaking = true))
-    }
-
-    @Test
-    fun `given_userChoseNonDefault_THEN_neverOverridden`() {
-        val custom = VideoBitrateConfig(VideoBitratePreset.CUSTOM, 1_500_000)
-        assertEquals(custom, PublisherVideoQualityPolicy.effectiveConfig(custom, 10, false))
-    }
-
-    @Test
-    fun `given_speakingStops_THEN_falseEmittedOnlyAfterHold`() = runTest {
-        val talking = MutableStateFlow(false)
-        talking.holdTrueFor(1_000).test {
-            assertEquals(false, awaitItem())
-            talking.value = true
-            assertEquals(true, awaitItem())
-            talking.value = false
-            testScheduler.advanceTimeBy(500)
-            talking.value = true // short pause: no change
-            talking.value = false
-            expectNoEvents()
-            testScheduler.advanceTimeBy(1_001)
-            assertEquals(false, awaitItem())
-        }
-    }
-
-    // endregion
 }

@@ -1,17 +1,17 @@
 # Adaptive Video Quality Policy
 
 The app adjusts video quality to how large the video is actually drawn on screen. A thumbnail
-does not need 720p at 30 FPS, and decoding or sending it wastes bandwidth, CPU and battery.
+does not need 720p at 30 FPS, and receiving and decoding it wastes bandwidth, CPU and battery.
 
-The policy has two halves:
+The policy runs on the receive side only: each subscriber requests the simulcast layer and
+frame rate that match the rendered size of its remote video. The code is
+`SubscriberVideoQualityPolicy` (`vonage-video-core`, `internal/VideoQualityPolicy.kt`) and
+`ParticipantState`. The policy is always on. There is no feature flag.
 
-| Side | Decides from | Changes | Code |
-|---|---|---|---|
-| Receive (subscriber) | Rendered size of each remote video | Simulcast layer and frame rate the media router forwards | `SubscriberVideoQualityPolicy`, `ParticipantState` |
-| Send (publisher) | Number of remote camera streams, local speaking state | Publisher video bitrate preset | `PublisherVideoQualityPolicy`, `Call.startPublisherQualityPolicy` |
-
-Both live in `vonage-video-core` (`internal/VideoQualityPolicy.kt`). The policy is always on.
-There is no feature flag.
+The publisher bitrate is not adapted. A publisher cannot tell how its stream is consumed:
+another participant may pin it, and an archive records it regardless of tile sizes. Lowering
+it based on room size would degrade those cases. See
+[PR #240](https://github.com/Vonage/vonage-video-android-app/pull/240) for the discussion.
 
 ## Requirements and limits
 
@@ -61,37 +61,11 @@ Rules on top of the table:
 
 Each tier change is logged at debug level: `Subscriber[<streamId>] Video tier=THUMBNAIL rendered=320x180`.
 
-## Send side: publisher bitrate
-
-A publisher cannot know how large each remote client draws it. The number of remote camera
-streams (screen shares excluded) is used as a proxy, because the more people are in the call,
-the smaller every tile is on everyone's screen.
-
-| Remote camera streams | Preset applied |
-|---|---|
-| 0–2 | user configuration (unchanged) |
-| 3–6 | `BW_SAVER` |
-| 7+ | `EXTRA_BW_SAVER` |
-
-Rules on top of the table:
-
-- **The user's explicit choice wins.** If the user picked any preset other than `DEFAULT` in
-  Settings (including `CUSTOM`), the policy never touches it.
-- **Speaking restores full quality.** Other clients may put the active speaker in the
-  spotlight, so while the local user is talking, the user's configuration is applied. It is
-  kept for 5 s after they stop talking, so pauses between sentences do not flip the bitrate.
-- Bitrate presets are applied at runtime without restarting the encoder. Capture resolution and
-  frame rate are not changed during a call, because that would require republishing. The user
-  can still pick them in Settings.
-- The screen-share publisher is not affected.
-
 ## Tests
 
-- `VideoQualityPolicyTest`: thresholds, margin, letterboxing, portrait sources, screen share,
-  publisher room sizes, speaking hold.
+- `VideoQualityPolicyTest`: thresholds, margin, letterboxing, portrait sources, screen share.
 - `ParticipantStateVideoQualityTest`: rendered size → `setPreferredResolution` /
   `setPreferredFrameRate`, settle time, screen share.
-- `CallPublisherQualityTest`: room growth, speaking, user-selected bitrate in a real `Call`.
 
 ## Measuring impact
 
@@ -105,7 +79,7 @@ with the policy on (this branch) and off (`develop`). Run each scenario for 10 m
 | 1 | 1:1, remote full screen | 2 | No regression in full-screen quality |
 | 2 | Speaker layout | 5 | Speaker full, filmstrip thumbnails |
 | 3 | Grid | 5 | All medium/thumbnail |
-| 4 | Grid | 9+ | All thumbnails, publisher on `EXTRA_BW_SAVER` |
+| 4 | Grid | 9+ | All thumbnails |
 | 5 | Grid → speaker → grid, rotate | 5 | Dynamic switching, no flapping |
 
 ### Metrics
@@ -114,8 +88,6 @@ with the policy on (this branch) and off (`develop`). Run each scenario for 10 m
   `bitrate`, `width`, `height`, `decodedFrameRate`) are sampled by the SDK. Filter logcat for
   the tier log line and the stats, for example:
   `adb logcat | grep -E "Video tier=|Subscriber\["`.
-- **Send bandwidth.** Publisher layer stats (`PublisherState.videoStats.videoLayerStats`:
-  `bitrate` per layer).
 - **CPU.** Android Studio Profiler → CPU, average app CPU % over the run. Or
   `adb shell top -b -d 5 -n 120 | grep com.vonage.android.debug`.
 - **Battery.** `adb shell dumpsys batterystats --reset` before the run, unplug the device

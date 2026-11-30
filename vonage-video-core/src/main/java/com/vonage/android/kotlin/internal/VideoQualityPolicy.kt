@@ -1,14 +1,6 @@
 package com.vonage.android.kotlin.internal
 
-import com.vonage.android.kotlin.model.VideoBitrateConfig
-import com.vonage.android.kotlin.model.VideoBitratePreset
 import com.vonage.android.kotlin.sdk.VonageVideoSize
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.onStart
-import kotlinx.coroutines.flow.transformLatest
 import kotlin.math.min
 import kotlin.math.roundToInt
 
@@ -16,8 +8,6 @@ import kotlin.math.roundToInt
  * Adaptive video quality policy. See `docs/VIDEO_QUALITY_POLICY.md` for the rationale
  * behind every threshold in this file.
  */
-
-// region Subscriber side
 
 /**
  * Receive-side quality tier for a remote stream. Each tier maps to one of the simulcast
@@ -117,55 +107,3 @@ internal object SubscriberVideoQualityPolicy {
         return (min(sw, sh) * scale).roundToInt()
     }
 }
-
-// endregion
-
-// region Publisher side
-
-/**
- * Send-side policy. A publisher cannot know how large each remote client renders it, so the
- * room size is used as a proxy: the more people in the call, the smaller every tile is.
- * The local user's explicit bitrate choice always wins, and so does speaking, because
- * other clients may put the active speaker in the spotlight.
- */
-internal object PublisherVideoQualityPolicy {
-
-    /** Up to this many remote camera streams, the user's configuration is used as-is. */
-    const val SMALL_ROOM_MAX_REMOTES = 2
-
-    /** Up to this many remote camera streams, [VideoBitratePreset.BW_SAVER] is applied. */
-    const val MEDIUM_ROOM_MAX_REMOTES = 6
-
-    /** How long the full bitrate is kept after the local user stops speaking. */
-    const val SPEAKING_HOLD_MILLIS = 5_000L
-
-    fun effectiveConfig(
-        userConfig: VideoBitrateConfig,
-        remoteCameraStreams: Int,
-        isSpeaking: Boolean,
-    ): VideoBitrateConfig {
-        if (userConfig.preset != VideoBitratePreset.DEFAULT || isSpeaking) return userConfig
-        val preset = when {
-            remoteCameraStreams <= SMALL_ROOM_MAX_REMOTES -> return userConfig
-            remoteCameraStreams <= MEDIUM_ROOM_MAX_REMOTES -> VideoBitratePreset.BW_SAVER
-            else -> VideoBitratePreset.EXTRA_BW_SAVER
-        }
-        return VideoBitrateConfig(preset = preset, maxBitrate = null)
-    }
-}
-
-/**
- * Emits `true` as soon as the upstream does, and `false` only after the upstream has stayed
- * `false` for [millis]. Starts with `false`. Keeps short pauses in speech from flipping the
- * publisher bitrate back and forth.
- */
-@OptIn(ExperimentalCoroutinesApi::class)
-internal fun Flow<Boolean>.holdTrueFor(millis: Long): Flow<Boolean> =
-    transformLatest { value ->
-        if (!value) delay(millis)
-        emit(value)
-    }
-        .onStart { emit(false) }
-        .distinctUntilChanged()
-
-// endregion
