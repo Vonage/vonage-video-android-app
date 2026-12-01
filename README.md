@@ -141,7 +141,7 @@ Vonage Video SDK capabilities this app demonstrates, grouped the same way as the
 | Background & Effects | Background Blur | Blur the background behind the local participant in real time. | — |
 | Background & Effects | Background Replacement | Replace the background with an image in real time. | — |
 | Captions & Accessibility | Live Captions | Real-time speech-to-text captions during the call, with optional per-viewer translation. | — |
-| Captions & Accessibility | Post-call Transcription | Start/stop transcription independently of recording; download the transcript after the call. | — |
+| Captions & Accessibility | Post-call Transcription | Start and stop a [Vonage post-call transcription](https://developer.vonage.com/en/video/guides/transcription) during the call, independently of recording, with an optional AI summary. The transcript is listed on the goodbye page for download once it is ready. Toggled by `meetingRoomSettings.allowPostCallTranscription` (see [Configuration](docs/CONFIGURATION.md#post-call-transcription)). | — |
 | Recording | Archiving (Cloud Recording) | Start, stop, and download cloud-based session recordings. | — |
 | Audio | Noise Suppression | Reduce background noise from the local microphone during a call. | — |
 | Audio | Audio Output Selection | Switch call audio between speaker, earpiece, wired headset, and Bluetooth, and test the speakers. | — |

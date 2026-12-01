@@ -67,6 +67,12 @@ and setting them has no effect on Android.
 | `meetingRoomSettings.showParticipantList` | Participant list button |
 | `metadata` | Describes the config document itself; generates nothing |
 
+### Post-call transcription
+
+`meetingRoomSettings.allowPostCallTranscription` adds a Start/Stop Transcription button to the meeting room. Starting asks for confirmation, with an "Include AI summary" option that is on by default, then starts a transcription archive through the backend (`withTranscription: true`, and `withSummary` set from that option). While it runs, every participant sees a transcription indicator. After the call, the transcript appears on the goodbye page next to any recordings and can be downloaded once the Video API has finished processing it.
+
+The transcription is a separate archive from the recording, so `allowArchiving` and `allowPostCallTranscription` can be turned on independently, and stopping one leaves the other running. The backend must support `withTranscription` on its start-archive endpoint. On the Video API side, transcriptions are produced from individual-stream archives and are billed per minute; see [Post-Call Transcriptions](https://developer.vonage.com/en/video/guides/transcription) and the [Post-Call Transcription FAQ](https://api.support.vonage.com/hc/en-us/articles/19209594357276-Video-Post-Call-Transcription-FAQ) for limits, supported languages, and pricing.
+
 ### Authentication (Okta)
 
 `authSettings.allowAuthentication` (default `false`) compiles in the optional `vonage-feature-okta` module and shows a sign-in entry point on the landing screen. It additionally requires Okta OIDC credentials from `local.properties` or environment variables — see [AUTHENTICATION.md](AUTHENTICATION.md).
