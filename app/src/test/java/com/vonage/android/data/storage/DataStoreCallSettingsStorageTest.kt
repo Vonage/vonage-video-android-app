@@ -1,6 +1,10 @@
 package com.vonage.android.data.storage
 
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.preferencesOf
+import com.vonage.android.config.Config
+import com.vonage.android.config.GetConfig
 import com.vonage.android.data.storage.GlobalDataStorage.Companion.SETTINGS_AUDIO_BITRATE
 import com.vonage.android.data.storage.GlobalDataStorage.Companion.SETTINGS_BACKGROUND_ID
 import com.vonage.android.data.storage.GlobalDataStorage.Companion.SETTINGS_BACKGROUND_PATH
@@ -28,7 +32,9 @@ import com.vonage.android.settings.PersistedCallSettings
 import com.vonage.android.settings.PublisherPreferences
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.every
 import io.mockk.mockk
+import io.mockk.slot
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Test
@@ -38,13 +44,34 @@ import kotlin.test.assertNull
 class DataStoreCallSettingsStorageTest {
 
     private val dataStore: GlobalDataStorage = mockk(relaxed = true)
-    private val sut = DataStoreCallSettingsStorage(dataStore)
+    private val getConfig: GetConfig = mockk {
+        every { this@mockk.invoke() } returns
+            Config.fromAppConfig().copy(defaultCaptureResolution = CONFIG_DEFAULT_RESOLUTION)
+    }
+    private val sut = DataStoreCallSettingsStorage(dataStore, getConfig)
 
     @Test
-    fun `load on empty store returns defaults`() = runTest {
+    fun `load on empty store returns defaults with the config default resolution`() = runTest {
         coEvery { dataStore.data } returns flowOf()
 
-        assertEquals(PersistedCallSettings(), sut.load())
+        assertEquals(PersistedCallSettings(captureResolution = CONFIG_DEFAULT_RESOLUTION), sut.load())
+    }
+
+    @Test
+    fun `load returns null resolution when the user chose auto`() = runTest {
+        coEvery { dataStore.data } returns flowOf(preferencesOf(SETTINGS_CAPTURE_RESOLUTION to "AUTO"))
+
+        assertNull(sut.load().captureResolution)
+    }
+
+    @Test
+    fun `save stores auto when the resolution is null`() = runTest {
+        val transform = slot<suspend (Preferences) -> Preferences>()
+        coEvery { dataStore.updateData(capture(transform)) } returns emptyPreferences()
+
+        sut.save(PersistedCallSettings(captureResolution = null))
+
+        assertEquals("AUTO", transform.captured(emptyPreferences())[SETTINGS_CAPTURE_RESOLUTION])
     }
 
     @Test
@@ -80,7 +107,7 @@ class DataStoreCallSettingsStorageTest {
     }
 
     @Test
-    fun `load returns null for absent nullable fields`() = runTest {
+    fun `load returns defaults for absent nullable fields`() = runTest {
         val prefs = preferencesOf(
             SETTINGS_CAPTURE_FRAME_RATE to CaptureFrameRate.FPS_15.name,
         )
@@ -88,7 +115,7 @@ class DataStoreCallSettingsStorageTest {
 
         val result = sut.load()
 
-        assertNull(result.captureResolution)
+        assertEquals(CONFIG_DEFAULT_RESOLUTION, result.captureResolution)
         assertNull(result.preferredVideoCodecOrder)
         assertNull(result.audioBitrate)
     }
@@ -147,5 +174,9 @@ class DataStoreCallSettingsStorageTest {
         coEvery { dataStore.data } returns flowOf(preferencesOf(SETTINGS_OPUS_DTX to true))
 
         assertNull(sut.load().captionsTranslationLanguage)
+    }
+
+    private companion object {
+        val CONFIG_DEFAULT_RESOLUTION = CaptureResolution.HIGH_1080P
     }
 }

@@ -65,6 +65,14 @@ android {
         // App Link filters match on the bare authority, so strip the scheme and any path.
         manifestPlaceholders["hostName"] = baseApiUrl.substringAfter("://").substringBefore("/")
 
+        // Default capture resolution: the SDK only offers fixed presets (see Config.parseCaptureResolution)
+        val supportedResolutions = setOf("352x288", "640x480", "1280x720", "1920x1080")
+        val defaultResolution = configProps.getProperty("vonage.video.default_resolution", "640x480")
+        require(defaultResolution in supportedResolutions) {
+            "videoSettings.defaultResolution '$defaultResolution' is not supported on Android. " +
+                "Use one of: ${supportedResolutions.joinToString()}"
+        }
+
         // Chat feature
         val chatProperty = configProps.getProperty("vonage.meetingRoom.allow_chat", "true")
         buildConfigField("boolean", "FEATURE_CHAT_ENABLED", "$chatProperty")

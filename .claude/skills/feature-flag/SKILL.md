@@ -19,7 +19,7 @@ A key is "wired" only when every hop below exists. The generator is permissive i
 
 ## Checklist (all kinds)
 
-1. **`app-config.json`** — add the key inside the group it belongs to (`videoSettings`, `audioSettings`, `authSettings`, `waitingRoomSettings`, `meetingRoomSettings`). Keys are camelCase; booleans named `allowX` / `showX` by convention. Keep the file valid for iOS/React: a key Android doesn't implement is acceptable (see `defaultResolution`) but a key missing from the shared schema is not — see C above.
+1. **`app-config.json`** — add the key inside the group it belongs to (`videoSettings`, `audioSettings`, `authSettings`, `waitingRoomSettings`, `meetingRoomSettings`). Keys are camelCase; booleans named `allowX` / `showX` by convention. Keep the file valid for iOS/React: a key Android doesn't implement is acceptable (see `bypassWaitingRoom`) but a key missing from the shared schema is not — see C above.
    - A **new top-level group** fails the build on purpose: `Unrecognised top-level key(s) in the app config: …`. Extend `SETTINGS_GROUPS` (object), `SCALAR_KEYS` (single value) or `IGNORED_KEYS` (doc-only block) in `build-tools/gradle-config-plugin/src/main/kotlin/com/vonage/gradle/ConfigPropertiesGenerator.kt`. `GenerateConfigTask` iterates the same lists, so one edit covers both outputs.
 2. **Regenerate** — `./gradlew generateVonageConfig`. Confirm the two outputs:
    - `gradle/generated-config.properties` has `vonage.<prefix>.<snake_case_key>=…` (prefixes: `vonage.video`, `vonage.audio`, `vonage.auth`, `vonage.waitingRoom`, `vonage.meetingRoom`).
@@ -47,7 +47,7 @@ A key is "wired" only when every hop below exists. The generator is permissive i
 
 ## Removing or renaming a key
 
-Reverse the chain: JSON → `Config` + test → consumers → `app/build.gradle.kts` block → docs. Grep for the `AppConfig.<Group>.<CONST>` and the `vonage.<prefix>.<snake>` property name; both must have zero hits afterwards. Do **not** delete the parity-only keys (`videoSettings.defaultResolution`, `waitingRoomSettings.bypassWaitingRoom`) — they keep the file valid against the shared schema and interchangeable with the other platforms.
+Reverse the chain: JSON → `Config` + test → consumers → `app/build.gradle.kts` block → docs. Grep for the `AppConfig.<Group>.<CONST>` and the `vonage.<prefix>.<snake>` property name; both must have zero hits afterwards. Do **not** delete the parity-only key `waitingRoomSettings.bypassWaitingRoom` — it keeps the file valid against the shared schema and interchangeable with the other platforms.
 
 ## Why it "isn't taking effect" — ranked by frequency
 

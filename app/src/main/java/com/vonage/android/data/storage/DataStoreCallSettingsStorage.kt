@@ -20,6 +20,7 @@ import com.vonage.android.data.storage.GlobalDataStorage.Companion.SETTINGS_SUBS
 import com.vonage.android.data.storage.GlobalDataStorage.Companion.SETTINGS_VIDEO_BITRATE_MAX
 import com.vonage.android.data.storage.GlobalDataStorage.Companion.SETTINGS_VIDEO_BITRATE_PRESET
 import com.vonage.android.data.storage.GlobalDataStorage.Companion.SETTINGS_VIDEO_EFFECT
+import com.vonage.android.config.GetConfig
 import com.vonage.android.kotlin.model.CAPTIONS_TRANSLATION_LANGUAGES
 import com.vonage.android.kotlin.model.CaptureFrameRate
 import com.vonage.android.kotlin.model.CaptureResolution
@@ -36,15 +37,17 @@ import kotlinx.coroutines.flow.firstOrNull
 
 class DataStoreCallSettingsStorage @Inject constructor(
     private val dataStore: GlobalDataStorage,
+    private val getConfig: GetConfig,
 ) : CallSettingsStorage {
 
     override suspend fun load(): PersistedCallSettings {
-        val prefs = dataStore.data.firstOrNull() ?: return PersistedCallSettings()
+        val defaultResolution = getConfig().defaultCaptureResolution
+        val prefs = dataStore.data.firstOrNull()
+            ?: return PersistedCallSettings(captureResolution = defaultResolution)
         return PersistedCallSettings(
             captureFrameRate = prefs[SETTINGS_CAPTURE_FRAME_RATE]
                 ?.let { CaptureFrameRate.valueOf(it) } ?: CaptureFrameRate.FPS_15,
-            captureResolution = prefs[SETTINGS_CAPTURE_RESOLUTION]
-                ?.let { CaptureResolution.valueOf(it) },
+            captureResolution = prefs.captureResolution(defaultResolution),
             preferredVideoCodecOrder = prefs[SETTINGS_CODEC_ORDER]
                 ?.split(",")?.map { VideoCodec.valueOf(it) },
             audioBitrate = prefs[SETTINGS_AUDIO_BITRATE],
@@ -77,8 +80,7 @@ class DataStoreCallSettingsStorage @Inject constructor(
         val maxBitrate = settings.videoBitrateConfig.maxBitrate
         dataStore.edit { prefs ->
             prefs[SETTINGS_CAPTURE_FRAME_RATE] = settings.captureFrameRate.name
-            if (captureResolution != null) prefs[SETTINGS_CAPTURE_RESOLUTION] = captureResolution.name
-            else prefs.remove(SETTINGS_CAPTURE_RESOLUTION)
+            prefs[SETTINGS_CAPTURE_RESOLUTION] = captureResolution?.name ?: RESOLUTION_AUTO
             if (preferredVideoCodecOrder != null) prefs[SETTINGS_CODEC_ORDER] = preferredVideoCodecOrder.joinToString(",") { it.name }
             else prefs.remove(SETTINGS_CODEC_ORDER)
             if (audioBitrate != null) prefs[SETTINGS_AUDIO_BITRATE] = audioBitrate
@@ -96,7 +98,18 @@ class DataStoreCallSettingsStorage @Inject constructor(
         }
     }
 
-    private fun Preferences.videoEffect(): VideoEffect = when (this[SETTINGS_VIDEO_EFFECT]) {
+    /**
+     * Absent means never chosen, so the app config default applies. AUTO means the user chose
+     * device-optimal (null), which must not fall back to the config default.
+     */
+    private fun Preferences.captureResolution(default: CaptureResolution): CaptureResolution? =
+        when (val stored = this[SETTINGS_CAPTURE_RESOLUTION]) {
+            null -> default
+            RESOLUTION_AUTO -> null
+            else -> CaptureResolution.valueOf(stored)
+        }
+
+        private fun Preferences.videoEffect(): VideoEffect = when (this[SETTINGS_VIDEO_EFFECT]) {
         EFFECT_BLUR_LOW -> VideoEffect.BlurLow
         EFFECT_BLUR_HIGH -> VideoEffect.BlurHigh
         EFFECT_BACKGROUND_IMAGE -> backgroundImage() ?: VideoEffect.None
@@ -129,6 +142,7 @@ class DataStoreCallSettingsStorage @Inject constructor(
     }
 
     private companion object {
+        const val RESOLUTION_AUTO = "AUTO"
         const val EFFECT_NONE = "NONE"
         const val EFFECT_BLUR_LOW = "BLUR_LOW"
         const val EFFECT_BLUR_HIGH = "BLUR_HIGH"
