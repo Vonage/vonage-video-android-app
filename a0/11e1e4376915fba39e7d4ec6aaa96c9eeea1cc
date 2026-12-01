@@ -1,0 +1,22 @@
+README.md
+  s_76ea3b65e8f97b::t_1c6da70b35a01f 144
+docs/CONFIGURATION.md
+  s_76ea3b65e8f97b::t_e403a756246af6 72
+  s_76ea3b65e8f97b::t_b51103efd69113 70-71,73-75
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a011e1e4376915fba39e7d4ec6aaa96c9eeea1cc",
+  "prompts": {},
+  "sessions": {
+    "s_76ea3b65e8f97b": {
+      "agent_id": {
+        "tool": "kiro",
+        "id": "sess_9d9e6539-e824-4136-985f-6826d20f47b8",
+        "model": "auto"
+      },
+      "human_author": "Manuel Vera <manuel.veranieto@vonage.com>"
+    }
+  }
+}
