@@ -1,0 +1,24 @@
+app/build.gradle.kts
+  s_ea35574c9f3fb3::t_541ce8412320c5 68-75
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "4031b8eb89ce59550dc1011a06e78c4b32931867",
+  "prompts": {},
+  "humans": {
+    "h_25498f8d57a266": {
+      "author": "Manuel Vera <manuel.veranieto@vonage.com>"
+    }
+  },
+  "sessions": {
+    "s_ea35574c9f3fb3": {
+      "agent_id": {
+        "tool": "kiro",
+        "id": "sess_058eb546-37fa-467d-b518-ebbda6774569",
+        "model": "auto"
+      },
+      "human_author": "Manuel Vera <manuel.veranieto@vonage.com>"
+    }
+  }
+}
