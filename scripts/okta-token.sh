@@ -110,7 +110,7 @@ refresh() {
 }
 
 # macOS only: prints the URL of an open Chrome, Brave or Safari tab that starts with $1 and
-# contains $2. Browsers that are not running are skipped, never launched.
+# contains $2, and closes that tab. Browsers that are not running are skipped, never launched.
 browser_tab_url() {
     [[ "$(uname -s)" == Darwin ]] || return 1
     osascript - "$1" "$2" 2>"$TAB_ERRORS" <<'AS'
@@ -122,7 +122,10 @@ on run {prefix, needle}
                     repeat with w in windows
                         repeat with t in tabs of w
                             set u to URL of t
-                            if u starts with prefix and u contains needle then return u
+                            if u starts with prefix and u contains needle then
+                                close t
+                                return u
+                            end if
                         end repeat
                     end repeat
                 end tell
@@ -134,7 +137,10 @@ on run {prefix, needle}
             repeat with w in windows
                 repeat with t in tabs of w
                     set u to URL of t
-                    if u is not missing value and u starts with prefix and u contains needle then return u
+                    if u is not missing value and u starts with prefix and u contains needle then
+                        close t
+                        return u
+                    end if
                 end repeat
             end repeat
         end tell
