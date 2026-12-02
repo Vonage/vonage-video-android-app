@@ -1,0 +1,32 @@
+.maestro/TESTS.md
+  h_25498f8d57a266 35
+app/src/main/java/com/vonage/android/di/AuthModule.kt
+  h_25498f8d57a266 41
+app/src/main/java/com/vonage/android/util/E2eTestFlags.kt
+  h_25498f8d57a266 48-55,60,73
+docs/AUTHENTICATION.md
+  h_25498f8d57a266 165-183
+scripts/okta-token.sh
+  h_25498f8d57a266 1-259
+vonage-feature-okta/src/disabled/java/com/vonage/android/okta/di/OktaModule.kt
+  h_25498f8d57a266 14
+vonage-feature-okta/src/enabled/java/com/vonage/android/okta/data/FakeBrowserSignInProvider.kt
+  h_25498f8d57a266 6,9-12,14-16,21-26,28,30,34,38-45,50
+vonage-feature-okta/src/enabled/java/com/vonage/android/okta/data/IdTokenDecoder.kt
+  h_25498f8d57a266 24-26
+vonage-feature-okta/src/enabled/java/com/vonage/android/okta/di/OktaModule.kt
+  h_25498f8d57a266 16-17,23,31-32
+vonage-feature-okta/src/testEnabled/java/com/vonage/android/okta/data/FakeBrowserSignInProviderTest.kt
+  h_25498f8d57a266 1-55
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "02f7ad536c7e2108913bd560a7f713a1dbb3eeb7",
+  "prompts": {},
+  "humans": {
+    "h_25498f8d57a266": {
+      "author": "Manuel Vera <manuel.veranieto@vonage.com>"
+    }
+  }
+}
