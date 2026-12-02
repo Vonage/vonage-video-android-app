@@ -162,6 +162,25 @@ Rather than forcing every user to sign in up front (which would break backends w
 - Token storage files are excluded from Android Auto Backup and device-to-device transfer (`app/src/main/res/xml/backup_rules.xml` and `data_extraction_rules.xml`).
 - Sign-out removes the stored credential.
 
+## Getting a token from the command line
+
+`scripts/okta-token.sh` signs in with the app's own Okta client (same `OKTA_*` values from the environment or `local.properties`) and gives you a real access token, without the app:
+
+```bash
+scripts/okta-token.sh token     # print an access token
+scripts/okta-token.sh check     # POST $BASE_API_URL/v2/createSession without and with the token
+scripts/okta-token.sh inject    # restart the debug app on the connected device, signed in with it
+scripts/okta-token.sh logout    # delete the cached token
+```
+
+Sign-in is authorization code + PKCE. By default it uses `OKTA_SIGN_IN_REDIRECT_URI`, the redirect URI the app already registers. The script opens the browser. After you sign in, the browser shows the redirect URL with `?code=...` in the address bar. Paste that URL into the terminal.
+
+To skip the paste, add a loopback redirect URI such as `http://127.0.0.1:8765/callback` to the Okta app's Login redirect URIs, then set it as `OKTA_CLI_REDIRECT_URI` (environment or `local.properties`). The script then listens on that port on `127.0.0.1` only, for up to 5 minutes, and finishes the sign-in by itself when the browser is redirected back. This requires `python3`.
+
+The token is cached in `~/.cache/vonage-video-android/okta-token.json` (mode `600`). When it expires, the script uses the refresh token if Okta issued one. Okta only issues one when the Refresh Token grant is enabled on the app and `offline_access` is in the scope. Otherwise it opens the browser sign-in again.
+
+`inject` passes the token as the `e2eAccessToken` launch extra (`--package` defaults to `com.vonage.android.debug`). Like the other [E2E hooks](#testing), it only works in builds with `E2E_HOOKS_ENABLED` and `allowAuthentication: true`. The app then starts signed in, shows the token's `sub` claim as the user name, and sends the token on every backend request. The token only lives in memory: signing out drops it, and the next normal launch starts signed out. Requires `curl`, `jq` and `openssl`, plus `adb` for `inject`.
+
 ## Extending with additional providers
 
 The contract in `src/main` is provider-agnostic (`VonageOktaAuth`, `AuthState`, `IdProvider`). To add another identity provider, create a sibling feature module implementing the same contract, register its `IdProvider` in the sign-in sheet, and provide it from `AuthModule` — no changes to the token-injection plumbing are required.
