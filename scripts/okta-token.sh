@@ -14,11 +14,9 @@
 #
 # Config (environment wins over local.properties, as in the Gradle build):
 #   OKTA_ISSUER_URL, OKTA_CLIENT_ID, OKTA_SIGN_IN_REDIRECT_URI, OKTA_SCOPE, BASE_API_URL
-#   OKTA_CLI_REDIRECT_URI  Loopback redirect URI registered in the Okta app, e.g.
-#                          http://127.0.0.1:8765/callback. When set, the sign-in completes
-#                          on its own; otherwise you paste the redirect URL.
 #
-# Requires: curl, jq, openssl (python3 for OKTA_CLI_REDIRECT_URI, adb for `inject`).
+# On macOS the redirect URL is read from Chrome, Brave or Safari; otherwise you paste it.
+# Requires: curl, jq, openssl (and adb for `inject`).
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -65,12 +63,6 @@ load_config() {
     require OKTA_ISSUER_URL "$ISSUER"
     require OKTA_CLIENT_ID "$CLIENT_ID"
     require OKTA_SIGN_IN_REDIRECT_URI "$REDIRECT_URI"
-    CLI_REDIRECT_URI="$(prop OKTA_CLI_REDIRECT_URI)"
-    if [[ -n "$CLI_REDIRECT_URI" ]]; then
-        [[ "$CLI_REDIRECT_URI" =~ ^http://(127\.0\.0\.1|localhost):[0-9]+/ ]] ||
-            die "OKTA_CLI_REDIRECT_URI must look like http://127.0.0.1:<port>/<path>"
-        command -v python3 >/dev/null || die "python3 is required for OKTA_CLI_REDIRECT_URI"
-    fi
 
     local discovery
     discovery="$(curl -fsS "${ISSUER%/}/.well-known/openid-configuration")" ||
@@ -117,87 +109,93 @@ refresh() {
         --data-urlencode "refresh_token=$refresh_token" --data-urlencode "scope=$SCOPE"
 }
 
-# Serves one request on the loopback redirect URI, opens the browser once listening, and
-# prints the callback URL. Binds to 127.0.0.1 only, so nothing outside this machine can reach it.
-await_loopback_redirect() {
-    python3 - "$1" "$2" <<'PY'
-import http.server, subprocess, sys, urllib.parse
-
-redirect, url = sys.argv[1], sys.argv[2]
-target = urllib.parse.urlsplit(redirect)
-callback = None
-
-class Handler(http.server.BaseHTTPRequestHandler):
-    def do_GET(self):
-        global callback
-        path = urllib.parse.urlsplit(self.path).path
-        if path != target.path:
-            self.send_error(404)
-            return
-        callback = f"{target.scheme}://{target.netloc}{self.path}"
-        body = b"<h3>Signed in. You can close this tab and return to the terminal.</h3>"
-        self.send_response(200)
-        self.send_header("Content-Type", "text/html; charset=utf-8")
-        self.send_header("Content-Length", str(len(body)))
-        self.end_headers()
-        self.wfile.write(body)
-
-    def log_message(self, *args):
-        pass
-
-class Server(http.server.HTTPServer):
-    timeout = 300
-
-    def handle_timeout(self):
-        sys.exit("error: timed out waiting for the Okta redirect")
-
-try:
-    server = Server(("127.0.0.1", target.port), Handler)
-except OSError as e:
-    sys.exit(f"error: cannot listen on 127.0.0.1:{target.port}: {e.strerror}")
-for opener in ("open", "xdg-open"):
-    try:
-        subprocess.Popen([opener, url], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        break
-    except FileNotFoundError:
-        pass
-while callback is None:
-    server.handle_request()
-print(callback)
-PY
+# macOS only: prints the URL of an open Chrome, Brave or Safari tab that starts with $1 and
+# contains $2. Browsers that are not running are skipped, never launched.
+browser_tab_url() {
+    [[ "$(uname -s)" == Darwin ]] || return 1
+    osascript - "$1" "$2" 2>"$TAB_ERRORS" <<'AS'
+on run {prefix, needle}
+    repeat with appName in {"Google Chrome", "Brave Browser"}
+        if application appName is running then
+            using terms from application "Google Chrome"
+                tell application appName
+                    repeat with w in windows
+                        repeat with t in tabs of w
+                            set u to URL of t
+                            if u starts with prefix and u contains needle then return u
+                        end repeat
+                    end repeat
+                end tell
+            end using terms from
+        end if
+    end repeat
+    if application "Safari" is running then
+        tell application "Safari"
+            repeat with w in windows
+                repeat with t in tabs of w
+                    set u to URL of t
+                    if u is not missing value and u starts with prefix and u contains needle then return u
+                end repeat
+            end repeat
+        end tell
+    end if
+    return ""
+end run
+AS
 }
 
-# Authorization code + PKCE. Uses the loopback OKTA_CLI_REDIRECT_URI when set, otherwise the
-# app's own redirect URI with the callback URL pasted by hand.
+# Waits up to 5 minutes for the redirect URL, read from the browser or pasted in the terminal.
+await_redirect() {
+    local prefix="$1" state="$2" url="" warned="" tty=""
+    { : </dev/tty; } 2>/dev/null && tty=1
+    TAB_ERRORS="$(mktemp)"
+    trap 'rm -f "$TAB_ERRORS"' RETURN
+    local deadline=$(($(date +%s) + 300))
+    while (($(date +%s) < deadline)); do
+        url="$(browser_tab_url "$prefix" "state=$state" || true)"
+        if [[ -n "$url" ]]; then
+            log "Read the redirect URL from the browser."
+            printf '%s' "$url"
+            return
+        fi
+        if [[ -z "$warned" ]] && grep -q -- '-1743' "$TAB_ERRORS"; then
+            log "Cannot read browser tabs: allow this terminal under System Settings > Privacy & Security > Automation."
+            warned=1
+        fi
+        if [[ -z "$tty" ]]; then
+            sleep 1
+        elif read -r -t 1 url </dev/tty && [[ -n "$url" ]]; then
+            printf '%s' "$url"
+            return
+        fi
+    done
+    die "timed out waiting for the Okta redirect"
+}
+
+# Authorization code + PKCE, the same flow and redirect URI the app uses.
 browser_sign_in() {
-    local redirect_uri="${CLI_REDIRECT_URI:-$REDIRECT_URI}"
     local verifier challenge state url callback code
     verifier="$(openssl rand 32 | b64url)"
     challenge="$(printf '%s' "$verifier" | openssl dgst -sha256 -binary | b64url)"
     state="$(openssl rand 16 | b64url)"
     url="$AUTHORIZE_URL?response_type=code&client_id=$(urlencode "$CLIENT_ID")"
-    url+="&redirect_uri=$(urlencode "$redirect_uri")&scope=$(urlencode "$SCOPE")"
+    url+="&redirect_uri=$(urlencode "$REDIRECT_URI")&scope=$(urlencode "$SCOPE")"
     url+="&state=$state&code_challenge=$challenge&code_challenge_method=S256"
 
     log "Sign in with Okta in the browser:"
     log "  $url"
-    if [[ -n "$CLI_REDIRECT_URI" ]]; then
-        log "Waiting for the redirect to $redirect_uri ..."
-        callback="$(await_loopback_redirect "$redirect_uri" "$url")" || exit 1
-    else
-        if command -v open >/dev/null; then open "$url"; elif command -v xdg-open >/dev/null; then xdg-open "$url" >/dev/null 2>&1; fi
-        log ""
-        log "After signing in the browser lands on ${redirect_uri}?code=..."
-        log "Copy that full URL from the address bar and paste it here:"
-        read -r callback </dev/tty
-    fi
+    if command -v open >/dev/null; then open "$url"; elif command -v xdg-open >/dev/null; then xdg-open "$url" >/dev/null 2>&1; fi
+    log ""
+    log "Waiting for the browser to land on ${REDIRECT_URI}?code=..."
+    log "If it is not picked up, copy that full URL from the address bar and paste it here:"
+    callback="$(await_redirect "$REDIRECT_URI" "$state")"
 
     [[ "$(query_param "$callback" state)" == "$state" ]] || die "state mismatch, use the URL from this sign-in"
     code="$(query_param "$callback" code)"
     [[ -n "$code" ]] || die "no code in URL ($(query_param "$callback" error_description))"
 
     token_request -d grant_type=authorization_code -d "client_id=$CLIENT_ID" \
-        --data-urlencode "redirect_uri=$redirect_uri" --data-urlencode "code=$code" \
+        --data-urlencode "redirect_uri=$REDIRECT_URI" --data-urlencode "code=$code" \
         --data-urlencode "code_verifier=$verifier" || die "code exchange failed"
 }
 
@@ -255,5 +253,5 @@ case "$command" in
     check) cmd_check ;;
     inject) cmd_inject ;;
     logout) rm -f "$CACHE" && log "Removed $CACHE" ;;
-    *) sed -n '2,21p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 1 ;;
+    *) sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 1 ;;
 esac

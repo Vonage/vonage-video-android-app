@@ -173,9 +173,7 @@ scripts/okta-token.sh inject    # restart the debug app on the connected device,
 scripts/okta-token.sh logout    # delete the cached token
 ```
 
-Sign-in is authorization code + PKCE. By default it uses `OKTA_SIGN_IN_REDIRECT_URI`, the redirect URI the app already registers. The script opens the browser. After you sign in, the browser shows the redirect URL with `?code=...` in the address bar. Paste that URL into the terminal.
-
-To skip the paste, add a loopback redirect URI such as `http://127.0.0.1:8765/callback` to the Okta app's Login redirect URIs, then set it as `OKTA_CLI_REDIRECT_URI` (environment or `local.properties`). The script then listens on that port on `127.0.0.1` only, for up to 5 minutes, and finishes the sign-in by itself when the browser is redirected back. This requires `python3`.
+Sign-in is authorization code + PKCE against `OKTA_SIGN_IN_REDIRECT_URI`, the redirect URI the app already registers. The script opens the browser and waits up to 5 minutes for it to land on that URI with `?code=...`. On macOS it reads the URL from the open tabs of Chrome, Brave or Safari, so the sign-in finishes on its own. The first time, macOS asks you to allow the terminal to control the browser (System Settings > Privacy & Security > Automation). With other browsers or operating systems, copy the URL from the address bar and paste it into the terminal.
 
 The token is cached in `~/.cache/vonage-video-android/okta-token.json` (mode `600`). When it expires, the script uses the refresh token if Okta issued one. Okta only issues one when the Refresh Token grant is enabled on the app and `offline_access` is in the scope. Otherwise it opens the browser sign-in again.
 
