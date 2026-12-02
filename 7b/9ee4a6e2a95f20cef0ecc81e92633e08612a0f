@@ -1,0 +1,16 @@
+docs/AUTHENTICATION.md
+  h_25498f8d57a266 176
+scripts/okta-token.sh
+  h_25498f8d57a266 113,125-128,140-143
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "7b9ee4a6e2a95f20cef0ecc81e92633e08612a0f",
+  "prompts": {},
+  "humans": {
+    "h_25498f8d57a266": {
+      "author": "Manuel Vera <manuel.veranieto@vonage.com>"
+    }
+  }
+}
