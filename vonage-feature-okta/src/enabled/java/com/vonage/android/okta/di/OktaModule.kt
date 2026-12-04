@@ -13,11 +13,14 @@ object OktaModule {
     /**
      * @param isFakeSignInEnabled E2E-only: while it returns true, sign-in succeeds instantly
      *   with a fake user instead of opening the Okta browser flow.
+     * @param injectedAccessToken Dev/E2E-only: when it returns a token, the app starts signed
+     *   in with it instead of using the Okta SDK (see `scripts/okta-token.sh inject`).
      */
     fun provideVonageOktaAuth(
         context: Context,
         config: OktaConfig,
         isFakeSignInEnabled: () -> Boolean = { false },
+        injectedAccessToken: () -> String? = { null },
     ): VonageOktaAuth =
         EnabledVonageOktaAuth(
             browserSignIn = SwitchableBrowserSignInProvider(
@@ -25,8 +28,8 @@ object OktaModule {
                     applicationContext = context.applicationContext,
                     config = config,
                 ),
-                fake = FakeBrowserSignInProvider(),
-                useFake = isFakeSignInEnabled,
+                fake = FakeBrowserSignInProvider(injectedAccessToken),
+                useFake = { isFakeSignInEnabled() || injectedAccessToken() != null },
             ),
         )
 }

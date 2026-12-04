@@ -45,10 +45,19 @@ class E2eTestFlags internal constructor(
     var expiredSessionKey: Boolean = false
         private set
 
+    /**
+     * Okta access token to start signed in with, instead of the Okta browser flow.
+     * Passed by `scripts/okta-token.sh inject`; kept in memory only.
+     */
+    @Volatile
+    var accessToken: String? = null
+        private set
+
     fun updateFrom(intent: Intent?) {
         forceAuthRequired = hooksEnabled && intent.readFlag(FORCE_AUTH_REQUIRED_EXTRA)
         fakeSignIn = hooksEnabled && intent.readFlag(FAKE_SIGN_IN_EXTRA)
         expiredSessionKey = hooksEnabled && intent.readFlag(EXPIRED_SESSION_KEY_EXTRA)
+        accessToken = intent?.extras?.getString(ACCESS_TOKEN_EXTRA)?.takeIf { hooksEnabled && it.isNotBlank() }
     }
 
     private fun Intent?.readFlag(key: String): Boolean {
@@ -61,5 +70,6 @@ class E2eTestFlags internal constructor(
         const val FORCE_AUTH_REQUIRED_EXTRA = "e2eForceAuthRequired"
         const val FAKE_SIGN_IN_EXTRA = "e2eFakeSignIn"
         const val EXPIRED_SESSION_KEY_EXTRA = "e2eExpiredSessionKey"
+        const val ACCESS_TOKEN_EXTRA = "e2eAccessToken"
     }
 }
