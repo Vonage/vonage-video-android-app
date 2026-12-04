@@ -1,5 +1,6 @@
 package com.vonage.android.config
 
+import com.vonage.android.kotlin.model.CaptureResolution
 import javax.inject.Inject
 
 /**
@@ -19,11 +20,8 @@ class GetConfig @Inject constructor() {
  * Every field of `app-config.json` that drives Android behavior is represented here, so the
  * generated constants are read in exactly one place ([fromAppConfig]).
  *
- * Two config fields are intentionally absent because they are not implemented on Android and
- * exist only for parity with the shared cross-platform config schema:
- *  - `waitingRoomSettings.bypassWaitingRoom`
- *  - `videoSettings.defaultResolution` (capture resolution is chosen by the SDK per device, or by
- *    the user in the in-call settings panel)
+ * `waitingRoomSettings.bypassWaitingRoom` is intentionally absent: it is not implemented on Android
+ * and exists only for parity with the shared cross-platform config schema.
  *
  * See `docs/CONFIGURATION.md`.
  */
@@ -33,6 +31,8 @@ data class Config(
     val allowBackgroundEffects: Boolean,
     val allowCameraControl: Boolean,
     val allowVideoOnJoin: Boolean,
+    /** Capture resolution used until the user picks one in the settings panel. */
+    val defaultCaptureResolution: CaptureResolution,
     // Audio
     val allowAdvancedNoiseSuppression: Boolean,
     val allowAudioOnJoin: Boolean,
@@ -63,6 +63,7 @@ data class Config(
             allowBackgroundEffects = AppConfig.VideoSettings.ALLOW_BACKGROUND_EFFECTS,
             allowCameraControl = AppConfig.VideoSettings.ALLOW_CAMERA_CONTROL,
             allowVideoOnJoin = AppConfig.VideoSettings.ALLOW_VIDEO_ON_JOIN,
+            defaultCaptureResolution = parseCaptureResolution(AppConfig.VideoSettings.DEFAULT_RESOLUTION),
             allowAdvancedNoiseSuppression = AppConfig.AudioSettings.ALLOW_ADVANCED_NOISE_SUPPRESSION,
             allowAudioOnJoin = AppConfig.AudioSettings.ALLOW_AUDIO_ON_JOIN,
             allowMicrophoneControl = AppConfig.AudioSettings.ALLOW_MICROPHONE_CONTROL,
@@ -83,5 +84,17 @@ data class Config(
             allowShowParticipantList = AppConfig.MeetingRoomSettings.SHOW_PARTICIPANT_LIST,
             defaultLayoutMode = AppConfig.MeetingRoomSettings.DEFAULT_LAYOUT_MODE,
         )
+
+        /**
+         * Maps `videoSettings.defaultResolution` (`WIDTHxHEIGHT`) to the SDK's fixed presets. Keep
+         * in sync with `supportedResolutions` in `app/build.gradle.kts`, which rejects other values.
+         */
+        internal fun parseCaptureResolution(value: String): CaptureResolution = when (value) {
+            "352x288" -> CaptureResolution.LOW
+            "640x480" -> CaptureResolution.MEDIUM
+            "1280x720" -> CaptureResolution.HIGH
+            "1920x1080" -> CaptureResolution.HIGH_1080P
+            else -> throw IllegalArgumentException("Unsupported videoSettings.defaultResolution: $value")
+        }
     }
 }
