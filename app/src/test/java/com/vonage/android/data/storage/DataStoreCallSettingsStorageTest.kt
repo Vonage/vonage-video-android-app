@@ -107,7 +107,7 @@ class DataStoreCallSettingsStorageTest {
     }
 
     @Test
-    fun `load returns defaults for absent nullable fields`() = runTest {
+    fun `load returns null for absent nullable fields`() = runTest {
         val prefs = preferencesOf(
             SETTINGS_CAPTURE_FRAME_RATE to CaptureFrameRate.FPS_15.name,
         )
@@ -115,9 +115,25 @@ class DataStoreCallSettingsStorageTest {
 
         val result = sut.load()
 
-        assertEquals(CONFIG_DEFAULT_RESOLUTION, result.captureResolution)
         assertNull(result.preferredVideoCodecOrder)
         assertNull(result.audioBitrate)
+    }
+
+    @Test
+    fun `load keeps auto for settings saved before auto was stored`() = runTest {
+        val prefs = preferencesOf(
+            SETTINGS_CAPTURE_FRAME_RATE to CaptureFrameRate.FPS_15.name,
+        )
+        coEvery { dataStore.data } returns flowOf(prefs)
+
+        assertNull(sut.load().captureResolution)
+    }
+
+    @Test
+    fun `load returns the config default resolution when nothing was saved`() = runTest {
+        coEvery { dataStore.data } returns flowOf(emptyPreferences())
+
+        assertEquals(CONFIG_DEFAULT_RESOLUTION, sut.load().captureResolution)
     }
 
     @Test

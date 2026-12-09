@@ -86,15 +86,16 @@ data class Config(
         )
 
         /**
-         * Maps `videoSettings.defaultResolution` (`WIDTHxHEIGHT`) to the SDK's fixed presets. Keep
-         * in sync with `supportedResolutions` in `app/build.gradle.kts`, which rejects other values.
+         * Maps `videoSettings.defaultResolution` (`WIDTHxHEIGHT`) to the SDK's fixed presets. The
+         * schema allows any `NxM`, so other values fall back to [CaptureResolution.MEDIUM], as on
+         * iOS. `app/build.gradle.kts` warns about them at build time; keep both lists in sync.
          */
         internal fun parseCaptureResolution(value: String): CaptureResolution = when (value) {
             "352x288" -> CaptureResolution.LOW
             "640x480" -> CaptureResolution.MEDIUM
             "1280x720" -> CaptureResolution.HIGH
             "1920x1080" -> CaptureResolution.HIGH_1080P
-            else -> throw IllegalArgumentException("Unsupported videoSettings.defaultResolution: $value")
+            else -> CaptureResolution.MEDIUM
         }
     }
 }

@@ -99,17 +99,19 @@ class DataStoreCallSettingsStorage @Inject constructor(
     }
 
     /**
-     * Absent means never chosen, so the app config default applies. AUTO means the user chose
-     * device-optimal (null), which must not fall back to the config default.
+     * AUTO means the user chose device-optimal (null), which must not fall back to the config
+     * default. Absent means never chosen, so the config default applies, unless other settings
+     * were saved: stores written before AUTO existed (save always writes the frame rate) used an
+     * absent key for Auto, so those keep Auto.
      */
     private fun Preferences.captureResolution(default: CaptureResolution): CaptureResolution? =
         when (val stored = this[SETTINGS_CAPTURE_RESOLUTION]) {
-            null -> default
             RESOLUTION_AUTO -> null
+            null -> default.takeUnless { contains(SETTINGS_CAPTURE_FRAME_RATE) }
             else -> CaptureResolution.valueOf(stored)
         }
 
-        private fun Preferences.videoEffect(): VideoEffect = when (this[SETTINGS_VIDEO_EFFECT]) {
+    private fun Preferences.videoEffect(): VideoEffect = when (this[SETTINGS_VIDEO_EFFECT]) {
         EFFECT_BLUR_LOW -> VideoEffect.BlurLow
         EFFECT_BLUR_HIGH -> VideoEffect.BlurHigh
         EFFECT_BACKGROUND_IMAGE -> backgroundImage() ?: VideoEffect.None

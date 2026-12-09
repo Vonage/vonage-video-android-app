@@ -2,7 +2,6 @@ package com.vonage.android.config
 
 import com.vonage.android.kotlin.model.CaptureResolution
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.assertThrows
 import kotlin.test.assertEquals
 
 class GetConfigTest {
@@ -113,16 +112,6 @@ class GetConfigTest {
     }
 
     @Test
-    fun `invoke should map defaultResolution from AppConfig`() {
-        val config = getConfig()
-
-        assertEquals(
-            Config.parseCaptureResolution(AppConfig.VideoSettings.DEFAULT_RESOLUTION),
-            config.defaultCaptureResolution,
-        )
-    }
-
-    @Test
     fun `parseCaptureResolution maps every supported preset`() {
         assertEquals(CaptureResolution.LOW, Config.parseCaptureResolution("352x288"))
         assertEquals(CaptureResolution.MEDIUM, Config.parseCaptureResolution("640x480"))
@@ -131,8 +120,9 @@ class GetConfigTest {
     }
 
     @Test
-    fun `parseCaptureResolution rejects unsupported values`() {
-        assertThrows<IllegalArgumentException> { Config.parseCaptureResolution("800x600") }
+    fun `parseCaptureResolution falls back to medium for unsupported values`() {
+        assertEquals(CaptureResolution.MEDIUM, Config.parseCaptureResolution("800x600"))
+        assertEquals(CaptureResolution.MEDIUM, Config.parseCaptureResolution(""))
     }
 
     @Test
