@@ -7,7 +7,7 @@ import java.io.File
 import java.util.Properties
 
 /**
- * Parses `app-config.json`, validates its top-level keys, and writes
+ * Parses `app-config.json` and writes
  * `gradle/generated-config.properties`.
  *
  * Shared by [JsonConfigPlugin] and [com.vonage.gradle.tasks.GenerateConfigTask] so both callers
@@ -42,8 +42,9 @@ internal object ConfigPropertiesGenerator {
     /**
      * Every settings group the generator understands, in output order.
      *
-     * This is the single source of truth for both generated outputs. Adding a group to the
-     * config without adding it here fails the build — see [validateTopLevelKeys].
+     * This is the single source of truth for both generated outputs. Top-level keys in the
+     * config that are not listed here or in [SCALAR_KEYS] are ignored: the config is shared with
+     * the iOS and React apps, so it may carry groups Android does not use.
      */
     val SETTINGS_GROUPS = listOf(
         SettingsGroup("videoSettings", "VideoSettings", "vonage.video", "Video Settings"),
@@ -69,15 +70,7 @@ internal object ConfigPropertiesGenerator {
     )
 
     /**
-     * Top-level keys that are intentionally not generated.
-     *
-     * `metadata` is descriptive only — it documents the config document itself (name, version,
-     * created date, description) and drives no app behavior.
-     */
-    val IGNORED_KEYS = setOf("metadata")
-
-    /**
-     * Parses [configFile], validates it, writes [gradlePropertiesFile], and returns the parsed
+     * Parses [configFile], writes [gradlePropertiesFile], and returns the parsed
      * JSON so callers that also need to generate Kotlin source (like
      * [com.vonage.gradle.tasks.GenerateConfigTask]) don't have to re-parse it.
      */
@@ -93,7 +86,6 @@ internal object ConfigPropertiesGenerator {
         val jsonContent = resolvePlaceholders(configFile.readText(), props)
 
         val jsonObject = Gson().fromJson(jsonContent, JsonObject::class.java)
-        validateTopLevelKeys(jsonObject)
 
         val gradlePropsContent = generateGradleProperties(jsonObject)
         gradlePropertiesFile.parentFile?.mkdirs()
@@ -168,37 +160,6 @@ internal object ConfigPropertiesGenerator {
         }
 
         return sb.toString()
-    }
-
-    /**
-     * Fail the build when the config contains a top-level key this generator does not
-     * understand.
-     *
-     * Both generated outputs work from explicit key lists ([SETTINGS_GROUPS], [SCALAR_KEYS]), so
-     * an unrecognised key would otherwise be dropped silently: the build succeeds, no constant is
-     * generated, and the new setting does nothing. Erroring here turns that into a build failure
-     * that names the offending key.
-     */
-    private fun validateTopLevelKeys(jsonObject: JsonObject) {
-        val known = SETTINGS_GROUPS.map { it.jsonKey } +
-            SCALAR_KEYS.map { it.jsonKey } +
-            IGNORED_KEYS
-        val unknown = jsonObject.keySet() - known.toSet()
-
-        if (unknown.isNotEmpty()) {
-            throw IllegalStateException(
-                """
-                Unrecognised top-level key(s) in the app config: ${unknown.joinToString()}
-
-                Keys not handled by the generator produce no AppConfig constants and no Gradle
-                properties, so the setting would silently do nothing.
-
-                To add a settings group, extend SETTINGS_GROUPS in ConfigPropertiesGenerator.
-                To add a single value, extend SCALAR_KEYS.
-                For a documentation-only block, add it to IGNORED_KEYS.
-                """.trimIndent()
-            )
-        }
     }
 
     private fun StringBuilder.appendProp(propName: String, value: JsonElement) {

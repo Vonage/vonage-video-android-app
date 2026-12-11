@@ -106,7 +106,6 @@ It validates against the shared cross-platform JSON schemas (fetched from the Re
 
 - **App builds but cannot create or join a room against a local backend** — cleartext HTTP is blocked; see Step 3. Check logcat for `CLEARTEXT communication … not permitted`.
 - **`BASE_API_URL is not configured!`** — Step 3. Note that `:vonage-video-core:testDebugUnitTest` and other non-app modules still work without it (only `:app` depends on `generateVonageConfig`); `:app:*` tasks do not.
-- **`Unrecognised top-level key(s) in the app config`** — someone added a new top-level group to `app-config.json`; the generator's key lists must be extended (`/feature-flag`, or `#vera-feature-flags` in kiro).
 - **Pre-push rejected: "git-lfs was not found"** or detekt findings — install git-lfs, run `./gradlew detekt` and fix; don't `--no-verify` past it, CI runs the same check.
 - **All snapshot tests fail after cloning** — LFS pointers, Step 1. Run `git lfs pull`.
 - **`Could not find a Java installation ... languageVersion=21`** — building `:vonage-config-idea-plugin` without JDK 21; install one or skip the module (`-x :vonage-config-idea-plugin:test`).
