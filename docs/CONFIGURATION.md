@@ -43,7 +43,7 @@ and setting them has no effect on Android.
 | `videoSettings.allowBackgroundEffects` | Background blur / virtual backgrounds |
 | `videoSettings.allowCameraControl` | Camera toggle in waiting room and call |
 | `videoSettings.allowVideoOnJoin` | Whether video starts enabled |
-| `videoSettings.defaultResolution` | **Not implemented — parity only.** Capture resolution is chosen by the SDK per device, or by the user in the in-call settings panel. |
+| `videoSettings.defaultResolution` | Capture resolution until the user picks one in the settings panel (a saved choice, including "Auto", wins). Must be one of `352x288`, `640x480`, `1280x720`, `1920x1080`; any other value falls back to `640x480` (the build logs a warning), as on iOS. |
 | `audioSettings.allowAdvancedNoiseSuppression` | Noise suppression toggle |
 | `audioSettings.allowAudioOnJoin` | Whether audio starts enabled |
 | `audioSettings.allowMicrophoneControl` | Mic toggle in waiting room and call |

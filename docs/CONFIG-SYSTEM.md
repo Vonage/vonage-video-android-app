@@ -125,7 +125,7 @@ a product flavor. "Wired" describes how the value reaches behavior.
 | `meetingRoomSettings.allowPostCallTranscription` | `ALLOW_POST_CALL_TRANSCRIPTION` | - | `MeetingRoomFeature.POST_CALL_TRANSCRIPTION` + transcription type in `VonageArchiving` |
 | `meetingRoomSettings.allowPictureInPicture` | `ALLOW_PICTURE_IN_PICTURE` | - | `MeetingRoomConfiguration.allowPictureInPicture` |
 | `meetingRoomSettings.defaultLayoutMode` | `DEFAULT_LAYOUT_MODE` | - | `MeetingRoomConfiguration.defaultLayoutMode` |
-| `videoSettings.defaultResolution` | `DEFAULT_RESOLUTION` | - | **Not implemented** — parity only |
+| `videoSettings.defaultResolution` | `DEFAULT_RESOLUTION` | - | `Config.defaultCaptureResolution` → `DataStoreCallSettingsStorage` (used when no resolution is saved) |
 | `waitingRoomSettings.bypassWaitingRoom` | `BYPASS_WAITING_ROOM` | - | **Not implemented** — parity only |
 
 See `docs/CONFIGURATION.md` for the full field-by-field table.

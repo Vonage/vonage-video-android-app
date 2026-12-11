@@ -46,7 +46,7 @@ Two gates, both must be open: a feature is active only when its **compile-time f
 
 `meetingRoomSettings.allowArchiving` (recording) and `meetingRoomSettings.allowPostCallTranscription` (Start/Stop transcription button) are **not** flavor-backed: `vonage-feature-archiving` has no flavors, and each key independently enables its `MeetingRoomFeature` (`ARCHIVING` / `POST_CALL_TRANSCRIPTION`) and its archive type in `ArchivingModule.provideVonageArchiving(...)`. Either can be on without the other. Both keys must be present in `app-config.json`; omitting one fails compilation.
 
-Everything else (`allowCameraControl`, `allowMicrophoneControl`, `allowAudioOnJoin`, `allowVideoOnJoin`, `allowDeviceSelection`, `allowFeedback`, `allowPictureInPicture`, `showParticipantList`, `defaultLayoutMode` = `grid` | `activeSpeaker`, …) is runtime-only via `Config`/`MeetingRoomConfiguration`. Two keys exist purely for cross-platform parity and do nothing on Android: `videoSettings.defaultResolution` and `waitingRoomSettings.bypassWaitingRoom`. `metadata` generates nothing. The full table is in `docs/CONFIGURATION.md`.
+Everything else (`allowCameraControl`, `allowMicrophoneControl`, `allowAudioOnJoin`, `allowVideoOnJoin`, `allowDeviceSelection`, `allowFeedback`, `allowPictureInPicture`, `showParticipantList`, `defaultLayoutMode` = `grid` | `activeSpeaker`, …) is runtime-only via `Config`/`MeetingRoomConfiguration`. `videoSettings.defaultResolution` is the capture resolution until the user saves one in settings; only `352x288`, `640x480`, `1280x720`, `1920x1080` are supported (other values fall back to `640x480` with a build warning, as on iOS). One key exists purely for cross-platform parity and does nothing on Android: `waitingRoomSettings.bypassWaitingRoom`. `metadata` generates nothing. The full table is in `docs/CONFIGURATION.md`.
 
 ### Apply a change
 
@@ -91,7 +91,7 @@ Hosts embedding only the `vonage-meeting-room` library don't use `theme.json`; t
 
 1. Did `generateVonageConfig` run (or a sync) *after* the edit? Check `gradle/generated-config.properties` for the new value.
 2. Was `gradle/generated-config.properties` or `AppConfig.kt` edited by hand? Both are overwritten.
-3. Is the key one of the parity-only ones (`defaultResolution`, `bypassWaitingRoom`)? Then nothing reads it — by design.
+3. Is the key the parity-only `bypassWaitingRoom`? Then nothing reads it — by design. Changed `defaultResolution` but see no effect? A resolution saved in the settings panel (including "Auto") takes precedence; clear app data to test the default.
 4. Expected a compile-time effect from a runtime-only key (or vice versa)? See the table.
 5. Looking at `BuildConfig.FEATURE_*`? Informational; the flavor source set is what changed.
 6. Flavor-backed key flipped but Android Studio still shows the old implementation? Re-sync.

@@ -64,7 +64,11 @@ class WaitingRoomViewModel @AssistedInject constructor(
     )
 
     init {
-        viewModelScope.launch(Dispatchers.IO) { refreshBackgrounds() }
+        viewModelScope.launch(Dispatchers.IO) {
+            // Thumbnails are sized for the capture resolution, which is only known once loaded.
+            callSettingsHolder.awaitLoaded()
+            refreshBackgrounds()
+        }
     }
 
     fun init(context: Context) {
