@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Get an Okta access token for the app's OIDC client and use it against BASE_API_URL
+# Get an Okta access token for the app's OIDC client and use it against API_URL
 # or inject it into a running debug build. See docs/AUTHENTICATION.md.
 #
 # Usage: scripts/okta-token.sh <command> [options]
 #   token              Print a valid access token (cached, refreshed, or via browser sign-in)
-#   check              Call POST $BASE_API_URL/v2/createSession with and without the token
+#   check              Call POST $API_URL/v2/createSession with and without the token
 #   inject             Restart the app on the connected device signed in with the token
 #   logout             Delete the cached token
 #
@@ -13,7 +13,7 @@
 #   --package <id>     App package used by `inject` (default: com.vonage.android.debug)
 #
 # Config (environment wins over local.properties, as in the Gradle build):
-#   OKTA_ISSUER_URL, OKTA_CLIENT_ID, OKTA_SIGN_IN_REDIRECT_URI, OKTA_SCOPE, BASE_API_URL
+#   OKTA_ISSUER_URL, OKTA_CLIENT_ID, OKTA_SIGN_IN_REDIRECT_URI, OKTA_SCOPE, API_URL
 #
 # On macOS the redirect URL is read from Chrome, Brave or Safari; otherwise you paste it.
 # Requires: curl, jq, openssl (and adb for `inject`).
@@ -219,16 +219,16 @@ access_token() {
 }
 
 create_session_status() {
-    curl -sS -o /dev/null -w '%{http_code}' -X POST "${BASE_API_URL%/}/v2/createSession" \
+    curl -sS -o /dev/null -w '%{http_code}' -X POST "${API_URL%/}/v2/createSession" \
         -H 'Content-Type: application/json' -d "$(jq -cn --arg r "$ROOM" '{roomName: $r}')" "$@"
 }
 
 cmd_check() {
-    BASE_API_URL="$(prop BASE_API_URL)"
-    require BASE_API_URL "$BASE_API_URL"
+    API_URL="$(prop API_URL)"
+    require API_URL "$API_URL"
     local token
     token="$(access_token)"
-    log "POST ${BASE_API_URL%/}/v2/createSession (room: $ROOM)"
+    log "POST ${API_URL%/}/v2/createSession (room: $ROOM)"
     log "  without token: $(create_session_status)"
     log "  with token:    $(create_session_status -H "Authorization: Bearer $token")"
 }

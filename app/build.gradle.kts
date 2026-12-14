@@ -61,7 +61,7 @@ android {
 
         // Set up base API URL
         val baseApiUrl = configProps.getProperty("vonage.baseApiUrl", "")
-        buildConfigField("String", "BASE_API_URL", "\"$baseApiUrl\"")
+        buildConfigField("String", "API_URL", "\"$baseApiUrl\"")
         // App Link filters match on the bare authority, so strip the scheme and any path.
         manifestPlaceholders["hostName"] = baseApiUrl.substringAfter("://").substringBefore("/")
 

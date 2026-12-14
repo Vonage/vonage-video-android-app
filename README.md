@@ -34,18 +34,18 @@ cd vonage-video-android-app
 
 ### 3. Configure the backend URL
 
-`app-config.json` at the repository root ships with `"baseApiUrl": "${BASE_API_URL}"`. The build resolves `BASE_API_URL` from the first of these sources that is set, and fails with an explicit message if none is:
+`app-config.json` at the repository root ships with `"baseApiUrl": "${API_URL}"`. The build resolves `API_URL` from the first of these sources that is set, and fails with an explicit message if none is:
 
-1. `local.properties` key `BASE_API_URL` (recommended for local development):
+1. `local.properties` key `API_URL` (recommended for local development):
 
    ```properties
-   BASE_API_URL=https://your-backend-url.com
+   API_URL=https://your-backend-url.com
    ```
 
-2. Environment variable `BASE_API_URL` (recommended for CI/CD):
+2. Environment variable `API_URL` (recommended for CI/CD):
 
    ```bash
-   export BASE_API_URL=https://your-backend-url.com
+   export API_URL=https://your-backend-url.com
    ```
 
 3. A literal URL in place of the placeholder in `app-config.json`.
@@ -115,7 +115,7 @@ Then install `vonage-config-idea-plugin/build/distributions/*.zip` through **Set
 
 | Symptom | Fix |
 |---|---|
-| Build fails with `BASE_API_URL is not configured!` | Set `BASE_API_URL` using one of the options in [step 3](#3-configure-the-backend-url). |
+| Build fails with `API_URL is not configured!` | Set `API_URL` using one of the options in [step 3](#3-configure-the-backend-url). |
 | The emulator can't reach a backend running on your machine | Use `http://10.0.2.2:<port>` instead of `localhost`, and check [Permissions](docs/PERMISSIONS.md#local-backend-on-android-17) on API 37+. |
 | A toggled feature doesn't change | Run `./gradlew generateVonageConfig`, then sync Gradle and rebuild. If it still doesn't apply, run `./gradlew clean generateVonageConfig`. |
 | A new top-level group in `app-config.json` generates nothing | Unknown top-level keys are ignored. See [Adding a new config field](docs/CONFIG-SYSTEM.md#adding-a-new-config-field). |

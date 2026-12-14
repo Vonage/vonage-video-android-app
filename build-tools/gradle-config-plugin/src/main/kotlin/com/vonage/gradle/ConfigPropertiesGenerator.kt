@@ -106,18 +106,18 @@ internal object ConfigPropertiesGenerator {
             }
         }
 
-        baseApiUrlFromEnv?.let { properties["BASE_API_URL"] = it }
+        baseApiUrlFromEnv?.let { properties["API_URL"] = it }
 
-        if (!properties.containsKey("BASE_API_URL")) {
+        if (!properties.containsKey("API_URL")) {
             throw IllegalStateException(
                 """
-                BASE_API_URL is not configured!
+                API_URL is not configured!
 
                 For local development, add to local.properties:
-                    BASE_API_URL=https://your-backend-url.com
+                    API_URL=https://your-backend-url.com
 
                 For CI/CD, set environment variable:
-                    export BASE_API_URL=https://your-backend-url.com
+                    export API_URL=https://your-backend-url.com
                 """.trimIndent()
             )
         }

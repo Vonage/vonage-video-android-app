@@ -34,5 +34,5 @@ The following command mirrors what CI runs and should pass before opening a pull
 
 - **Kotlin + Java 17** throughout all modules (`sourceCompatibility`/`targetCompatibility` = `VERSION_17`).
 - Branch from `develop`, not `main`. PRs target `develop`. Branch naming for internal contributors: `DEVELOPERNAME/TICKETNUMBER-SHORTDESCRIPTION`.
-- Do not hardcode backend endpoints — use `BuildConfig.BASE_API_URL` or the generated `AppConfig`.
+- Do not hardcode backend endpoints — use `BuildConfig.API_URL` or the generated `AppConfig`.
 - SDK version is declared in `gradle/libs.versions.toml` (`opentokAndroidSdk`); do not pin it elsewhere.

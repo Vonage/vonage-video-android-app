@@ -12,6 +12,6 @@ applyTo: "**/*.{kt,kts}"
 - If editing call/session behavior, trace impacts through `SessionApi` (`vonage-vera-api-client`), `MeetingRoomScreenViewModel`, and `VonageVideoClient`.
 - Keep Compose code compatible with strict detekt compose rules (`build-tools/detekt/detekt.yml`).
 - Prefer existing abstractions over new ad-hoc utilities (for example `CallFacade`, signal plugins, repositories).
-- Do not hardcode backend endpoints when `BuildConfig.BASE_API_URL` or generated config is already used.
+- Do not hardcode backend endpoints when `BuildConfig.API_URL` or generated config is already used.
 - Avoid introducing build-variant branching in runtime code when flavor source-set split already exists.
 

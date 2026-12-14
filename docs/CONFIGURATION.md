@@ -97,8 +97,8 @@ The `ThemeGeneratorPlugin` Gradle plugin reads `theme.json` and generates the th
 
 The backend URL can be set in three ways (evaluated in priority order):
 
-1. `local.properties` key `BASE_API_URL` (recommended for local development)
-2. Environment variable `BASE_API_URL` (recommended for CI/CD)
+1. `local.properties` key `API_URL` (recommended for local development)
+2. Environment variable `API_URL` (recommended for CI/CD)
 3. Direct placeholder replacement in `app-config.json`
 
 See [GETTING_STARTED.md](GETTING_STARTED.md) for full setup instructions.

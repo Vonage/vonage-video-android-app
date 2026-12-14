@@ -95,9 +95,9 @@ adb shell pm get-app-links com.vonage.android.debug
 
 > **If verification fails, sign-in hangs silently** — the browser simply displays the callback URL and never returns to the app. `pm get-app-links` showing anything other than `verified` (commonly after a fingerprint mismatch or no network at install time) is the first thing to check. `adb shell pm verify-app-links --re-verify <package>` retriggers it.
 
-**Forking this app?** If you point `BASE_API_URL` at your own backend, that domain needs its own `assetlinks.json` with your fingerprints. If you would rather not host one, use a custom-scheme redirect URI instead — e.g. `com.yourcompany.app:/callback` registered in Okta. The build then wires the scheme straight into the SDK's own redirect filter, no domain verification involved, and everything else works identically.
+**Forking this app?** If you point `API_URL` at your own backend, that domain needs its own `assetlinks.json` with your fingerprints. If you would rather not host one, use a custom-scheme redirect URI instead — e.g. `com.yourcompany.app:/callback` registered in Okta. The build then wires the scheme straight into the SDK's own redirect filter, no domain verification involved, and everything else works identically.
 
-Note that the app also claims `/room` and `/waiting-room` on `BASE_API_URL`'s host for meeting deep links. Those path prefixes are deliberately narrow: a filter without them would claim every URL on the host, including the backend's own web pages and this OIDC callback.
+Note that the app also claims `/room` and `/waiting-room` on `API_URL`'s host for meeting deep links. Those path prefixes are deliberately narrow: a filter without them would claim every URL on the host, including the backend's own web pages and this OIDC callback.
 
 ## Architecture
 
@@ -168,7 +168,7 @@ Rather than forcing every user to sign in up front (which would break backends w
 
 ```bash
 scripts/okta-token.sh token     # print an access token
-scripts/okta-token.sh check     # POST $BASE_API_URL/v2/createSession without and with the token
+scripts/okta-token.sh check     # POST $API_URL/v2/createSession without and with the token
 scripts/okta-token.sh inject    # restart the debug app on the connected device, signed in with it
 scripts/okta-token.sh logout    # delete the cached token
 ```

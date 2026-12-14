@@ -30,7 +30,7 @@ class JsonConfigPlugin : Plugin<Project> {
             ConfigPropertiesGenerator.generate(
                 configFile = resolveConfigFile(project, extension),
                 localPropertiesFile = project.rootProject.file("local.properties").takeIf { it.exists() },
-                baseApiUrlFromEnv = System.getenv("BASE_API_URL"),
+                baseApiUrlFromEnv = System.getenv("API_URL"),
                 gradlePropertiesFile = generatedPropertiesFile,
             )
         }.onFailure { error ->
@@ -51,7 +51,7 @@ class JsonConfigPlugin : Plugin<Project> {
                     }
                 )
             )
-            baseApiUrlFromEnv.set(project.provider { System.getenv("BASE_API_URL") })
+            baseApiUrlFromEnv.set(project.provider { System.getenv("API_URL") })
             outputPackage.set(extension.outputPackage)
             className.set(extension.className)
             outputDir.set(project.layout.buildDirectory.dir("generated/source/jsonConfig"))
