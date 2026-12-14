@@ -21,6 +21,12 @@ After editing this file, always regenerate the configuration:
 
 > **Never hand-edit** `gradle/generated-config.properties` — it is always overwritten by `generateVonageConfig`.
 
+Every settings key Android reads has a default in
+`build-tools/gradle-config-plugin/src/main/resources/android-config-defaults.json`. Because the file is shared
+with iOS and React, it may omit keys Android needs: a missing key falls back to that default and the build logs
+`jsonConfig: app-config.json: '<group>.<key>' is missing, using default <value>`. A key with the wrong type (for
+example a string where a boolean is expected) fails the build with the key's path.
+
 ### Feature flavor variants
 
 Some features use product flavors with `enabled`/`disabled` variants (for example, the `vonage-feature-chat` module). The correct variant is selected automatically based on the value in `app-config.json`; no manual flavor selection is needed.
@@ -61,7 +67,7 @@ and setting them has no effect on Android.
 | `meetingRoomSettings.allowEmojis` | Emoji reactions |
 | `meetingRoomSettings.allowFeedback` | "Report an issue" control |
 | `meetingRoomSettings.allowPictureInPicture` | Enter picture-in-picture when leaving the app mid-call |
-| `meetingRoomSettings.allowPostCallTranscription` | Start/Stop transcription button in the meeting room (`true` in the checked-in `app-config.json`; the key must be present — omitting it fails compilation, there is no safe default for a missing key). Starts a transcription archive that runs alongside any recording. Independent of `allowArchiving`: either one can be on without the other. |
+| `meetingRoomSettings.allowPostCallTranscription` | Start/Stop transcription button in the meeting room (defaults to `true` when the key is missing). Starts a transcription archive that runs alongside any recording. Independent of `allowArchiving`: either one can be on without the other. |
 | `meetingRoomSettings.allowScreenShare` | Screen sharing |
 | `meetingRoomSettings.defaultLayoutMode` | Layout on entering the room: `grid` or `activespeaker` |
 | `meetingRoomSettings.showParticipantList` | Participant list button |

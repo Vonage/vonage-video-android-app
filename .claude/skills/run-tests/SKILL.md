@@ -26,7 +26,7 @@ Prerequisite for anything under `:app:` — `API_URL` in `local.properties` or t
 | `vonage-video-ui-compose/src/test/**ScreenshotTest.kt` or any `src/main` Compose component there | `./gradlew :vonage-video-ui-compose:verifyRoborazziDebug` | Snapshot compare against committed goldens (1 % threshold). Failures → `/record-snapshots` (`#vera-snapshot-tests`). |
 | `app/src/androidTest` | `./gradlew :app:pixelDebugAndroidTest` (Gradle Managed Device, what CI runs) or `./gradlew :app:connectedDebugAndroidTest` (attached device/emulator) | Hilt + Compose UI tests, JUnit 4, `HiltTestRunner`. |
 | `vonage-meeting-room/src/androidTest` | `./gradlew :vonage-meeting-room:connectedCaptionsEnabledScreensharingEnabledDebugAndroidTest` | No managed device is defined for this module; needs a connected device. |
-| `build-tools/gradle-config-plugin` | `./gradlew generateVonageConfig` then `:app:testDebugUnitTest --tests '*GetConfigTest'` | The plugin has no unit tests; the app's `GetConfigTest` pins the generated mapping. |
+| `build-tools/gradle-config-plugin` | `./gradlew -p build-tools :gradle-config-plugin:test`, then `./gradlew generateVonageConfig :app:testDebugUnitTest --tests '*GetConfigTest'` | Plugin unit tests (JUnit 5) cover `ConfigPropertiesGenerator`, including the defaults merge; the app's `GetConfigTest` pins the generated mapping. |
 | `.maestro/flows/*.yaml`, test tags, screen routes | `./scripts/run_maestro_tests.sh [flow.yaml]` | See E2E below. |
 
 A change to a `vonage-video-core` interface also needs the consumers: `vonage-meeting-room` (all-enabled variant) and `:app:testDebugUnitTest`. When unsure, run the CI gate.

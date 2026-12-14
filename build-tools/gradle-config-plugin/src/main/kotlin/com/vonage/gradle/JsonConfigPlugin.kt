@@ -32,6 +32,7 @@ class JsonConfigPlugin : Plugin<Project> {
                 localPropertiesFile = project.rootProject.file("local.properties").takeIf { it.exists() },
                 baseApiUrlFromEnv = System.getenv("API_URL"),
                 gradlePropertiesFile = generatedPropertiesFile,
+                onWarning = { project.logger.warn("jsonConfig: $it") },
             )
         }.onFailure { error ->
             project.logger.warn(

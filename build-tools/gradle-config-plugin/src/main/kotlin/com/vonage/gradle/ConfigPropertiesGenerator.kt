@@ -79,19 +79,86 @@ internal object ConfigPropertiesGenerator {
         localPropertiesFile: File?,
         baseApiUrlFromEnv: String?,
         gradlePropertiesFile: File,
+        onWarning: (String) -> Unit = {},
     ): JsonObject {
         require(configFile.exists()) { "Config file not found: ${configFile.absolutePath}" }
 
         val props = loadProps(localPropertiesFile, baseApiUrlFromEnv)
         val jsonContent = resolvePlaceholders(configFile.readText(), props)
 
-        val jsonObject = Gson().fromJson(jsonContent, JsonObject::class.java)
+        val parsed = Gson().fromJson(jsonContent, JsonObject::class.java)
+        val jsonObject = applyDefaults(parsed, loadDefaults(), onWarning)
 
         val gradlePropsContent = generateGradleProperties(jsonObject)
         gradlePropertiesFile.parentFile?.mkdirs()
         gradlePropertiesFile.writeText(gradlePropsContent)
 
         return jsonObject
+    }
+
+    /** Classpath resource holding every settings key Android reads, with its default value. */
+    private const val DEFAULTS_RESOURCE = "/android-config-defaults.json"
+
+    private fun loadDefaults(): JsonObject {
+        val stream = checkNotNull(ConfigPropertiesGenerator::class.java.getResourceAsStream(DEFAULTS_RESOURCE)) {
+            "Missing plugin resource $DEFAULTS_RESOURCE"
+        }
+        return stream.reader().use { Gson().fromJson(it, JsonObject::class.java) }
+    }
+
+    /**
+     * Returns [config] with every key from [defaults] present in each of the [SETTINGS_GROUPS].
+     *
+     * The config is shared with the iOS and React apps, so it may omit keys Android reads.
+     * Without this, the missing key's `AppConfig` constant would not be generated and the app
+     * would fail to compile with an unresolved reference. A missing key falls back to its
+     * default and is reported through [onWarning]; a key whose JSON type differs from its
+     * default fails the build. Keys absent from [defaults] are kept as they are.
+     */
+    internal fun applyDefaults(
+        config: JsonObject,
+        defaults: JsonObject,
+        onWarning: (String) -> Unit,
+    ): JsonObject {
+        val merged = config.deepCopy()
+        SETTINGS_GROUPS.forEach { group ->
+            val groupDefaults = defaults.getAsJsonObject(group.jsonKey) ?: return@forEach
+            val groupElement = merged.get(group.jsonKey)
+            check(groupElement == null || groupElement.isJsonObject) {
+                "app-config.json: '${group.jsonKey}' must be an object"
+            }
+            val settings = groupElement?.asJsonObject ?: JsonObject().also { merged.add(group.jsonKey, it) }
+
+            groupDefaults.entrySet().forEach { (key, default) ->
+                val path = "${group.jsonKey}.$key"
+                val value = settings.get(key)
+                if (value == null || value.isJsonNull) {
+                    onWarning("app-config.json: '$path' is missing, using default $default")
+                    settings.add(key, default)
+                } else {
+                    check(sameType(value, default)) {
+                        "app-config.json: '$path' must be a ${typeName(default)}, but is $value"
+                    }
+                }
+            }
+        }
+        return merged
+    }
+
+    private fun sameType(value: JsonElement, default: JsonElement): Boolean {
+        if (!value.isJsonPrimitive || !default.isJsonPrimitive) return false
+        val a = value.asJsonPrimitive
+        val b = default.asJsonPrimitive
+        return a.isBoolean == b.isBoolean && a.isNumber == b.isNumber && a.isString == b.isString
+    }
+
+    private fun typeName(element: JsonElement): String {
+        val primitive = element.asJsonPrimitive
+        return when {
+            primitive.isBoolean -> "boolean"
+            primitive.isNumber -> "number"
+            else -> "string"
+        }
     }
 
     /** Load properties from environment variables and local.properties. */

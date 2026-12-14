@@ -73,6 +73,8 @@ abstract class GenerateConfigTask : DefaultTask() {
             localPropertiesFile = localPropertiesFile.asFile.orNull,
             baseApiUrlFromEnv = baseApiUrlFromEnv.orNull,
             gradlePropertiesFile = gradlePropertiesFile.get().asFile,
+            // The eager pass in JsonConfigPlugin already warns once per build.
+            onWarning = { logger.info("jsonConfig: $it") },
         )
 
         val packageName = outputPackage.get()

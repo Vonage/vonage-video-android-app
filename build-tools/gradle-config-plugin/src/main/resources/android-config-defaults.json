@@ -1,0 +1,37 @@
+{
+  "videoSettings": {
+    "allowBackgroundEffects": true,
+    "allowCameraControl": true,
+    "allowVideoOnJoin": true,
+    "defaultResolution": "640x480"
+  },
+  "audioSettings": {
+    "allowAdvancedNoiseSuppression": true,
+    "allowAudioOnJoin": true,
+    "allowMicrophoneControl": true,
+    "allowAudioDiagnostics": true
+  },
+  "authSettings": {
+    "allowAuthentication": false
+  },
+  "waitingRoomSettings": {
+    "allowDeviceSelection": true,
+    "allowSettings": true,
+    "bypassWaitingRoom": true
+  },
+  "meetingRoomSettings": {
+    "allowSettings": true,
+    "allowArchiving": true,
+    "allowCaptions": true,
+    "allowCaptionTranslation": true,
+    "allowChat": true,
+    "allowDeviceSelection": true,
+    "allowEmojis": true,
+    "allowFeedback": true,
+    "allowPictureInPicture": true,
+    "allowPostCallTranscription": true,
+    "allowScreenShare": true,
+    "defaultLayoutMode": "activeSpeaker",
+    "showParticipantList": true
+  }
+}
