@@ -74,8 +74,8 @@ class ConfigPropertiesGeneratorTest {
         val output = propsFile.readText()
         assertTrue(output.contains("vonage.baseApiUrl=https://example.com"))
         assertTrue(output.contains("vonage.meetingRoom.allow_captions=false"))
-        assertTrue(output.contains("vonage.meetingRoom.allow_caption_translation=true"))
-        assertTrue(output.contains("vonage.meetingRoom.allow_post_call_transcription=true"))
+        assertTrue(output.contains("vonage.meetingRoom.allow_caption_translation=false"))
+        assertTrue(output.contains("vonage.meetingRoom.allow_post_call_transcription=false"))
     }
 
     private fun json(text: String): JsonObject = JsonParser.parseString(text).asJsonObject

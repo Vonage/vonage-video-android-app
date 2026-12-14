@@ -61,13 +61,13 @@ and setting them has no effect on Android.
 | `meetingRoomSettings.allowSettings` | In-call settings panel |
 | `meetingRoomSettings.allowArchiving` | Session recording. Independent of `allowPostCallTranscription`. |
 | `meetingRoomSettings.allowCaptions` | Live captions |
-| `meetingRoomSettings.allowCaptionTranslation` | Captions translation language picker in the settings screen (Captions section); shown only when `allowCaptions` is also `true`. Translation runs per viewer through the Video SDK; the Vonage project must have caption translation enabled (private beta), and the backend's `CAPTIONS_TRANSLATION_LEVEL` controls how partial captions are translated. |
+| `meetingRoomSettings.allowCaptionTranslation` | Captions translation language picker in the settings screen (Captions section); shown only when `allowCaptions` is also `true` (defaults to `false` when the key is missing). Translation runs per viewer through the Video SDK; the Vonage project must have caption translation enabled (private beta), and the backend's `CAPTIONS_TRANSLATION_LEVEL` controls how partial captions are translated. |
 | `meetingRoomSettings.allowChat` | In-call chat |
 | `meetingRoomSettings.allowDeviceSelection` | Audio output selector in the call |
 | `meetingRoomSettings.allowEmojis` | Emoji reactions |
 | `meetingRoomSettings.allowFeedback` | "Report an issue" control |
 | `meetingRoomSettings.allowPictureInPicture` | Enter picture-in-picture when leaving the app mid-call |
-| `meetingRoomSettings.allowPostCallTranscription` | Start/Stop transcription button in the meeting room (defaults to `true` when the key is missing). Starts a transcription archive that runs alongside any recording. Independent of `allowArchiving`: either one can be on without the other. |
+| `meetingRoomSettings.allowPostCallTranscription` | Start/Stop transcription button in the meeting room (defaults to `false` when the key is missing). Starts a transcription archive that runs alongside any recording. Independent of `allowArchiving`: either one can be on without the other. |
 | `meetingRoomSettings.allowScreenShare` | Screen sharing |
 | `meetingRoomSettings.defaultLayoutMode` | Layout on entering the room: `grid` or `activespeaker` |
 | `meetingRoomSettings.showParticipantList` | Participant list button |
