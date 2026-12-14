@@ -118,7 +118,7 @@ Then install `vonage-config-idea-plugin/build/distributions/*.zip` through **Set
 | Build fails with `BASE_API_URL is not configured!` | Set `BASE_API_URL` using one of the options in [step 3](#3-configure-the-backend-url). |
 | The emulator can't reach a backend running on your machine | Use `http://10.0.2.2:<port>` instead of `localhost`, and check [Permissions](docs/PERMISSIONS.md#local-backend-on-android-17) on API 37+. |
 | A toggled feature doesn't change | Run `./gradlew generateVonageConfig`, then sync Gradle and rebuild. If it still doesn't apply, run `./gradlew clean generateVonageConfig`. |
-| Build fails with `Unrecognised top-level key(s) in the app config` | The key isn't known to the generator. See [Adding a new config field](docs/CONFIG-SYSTEM.md#adding-a-new-config-field). |
+| A new top-level group in `app-config.json` generates nothing | Unknown top-level keys are ignored. See [Adding a new config field](docs/CONFIG-SYSTEM.md#adding-a-new-config-field). |
 | Theme edits don't show up | Run `./gradlew updateTheme`; `generateVonageConfig` doesn't regenerate the theme. |
 
 ## Features

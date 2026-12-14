@@ -59,7 +59,7 @@ abstract class GenerateConfigTask : DefaultTask() {
     abstract val gradlePropertiesFile: RegularFileProperty
 
     /**
-     * Parses the config, validates its top-level keys, and (re)writes
+     * Parses the config and (re)writes
      * `gradle/generated-config.properties` — via [ConfigPropertiesGenerator], shared with the
      * eager pass in [com.vonage.gradle.JsonConfigPlugin] so both produce identical output — then
      * generates the [AppConfig]-equivalent Kotlin source with KotlinPoet.

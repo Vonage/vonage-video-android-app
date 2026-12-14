@@ -132,17 +132,12 @@ See `docs/CONFIGURATION.md` for the full field-by-field table.
 
 ## Adding a new config field
 
-The generator only understands the keys declared in `SETTINGS_GROUPS`, `SCALAR_KEYS` and
-`IGNORED_KEYS` in `GenerateConfigTask`. Adding a field **inside** an existing settings group works
-automatically. Adding a **new top-level key** fails the build with a message naming the key, so a
-new group cannot silently generate nothing:
-
-```
-Unrecognised top-level key(s) in the app config: recordingSettings
-```
-
-Extend `SETTINGS_GROUPS` (for an object), `SCALAR_KEYS` (for a single value), or `IGNORED_KEYS` (for
-a documentation-only block).
+The generator only understands the keys declared in `SETTINGS_GROUPS` and `SCALAR_KEYS` in
+`ConfigPropertiesGenerator`. Adding a field **inside** an existing settings group works
+automatically. Any other **top-level key** is ignored, because `app-config.json` is shared with the
+iOS and React apps and may carry groups Android does not use (for example `localizationSettings`).
+A new top-level group therefore generates nothing until you extend `SETTINGS_GROUPS` (for an
+object) or `SCALAR_KEYS` (for a single value).
 
 ## Best Practices
 
