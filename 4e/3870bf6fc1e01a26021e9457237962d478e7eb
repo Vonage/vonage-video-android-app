@@ -1,0 +1,64 @@
+.claude/skills/configure/SKILL.md
+  h_25498f8d57a266 88
+.claude/skills/run-tests/SKILL.md
+  h_25498f8d57a266 14,67
+.claude/skills/setup/SKILL.md
+  h_25498f8d57a266 3,11,25-26,51,53,57,62,74,108
+.github/copilot-instructions.md
+  h_25498f8d57a266 22
+.github/instructions/android-kotlin.instructions.md
+  h_25498f8d57a266 15
+.github/workflows/android.yml
+  h_25498f8d57a266 26
+.github/workflows/baseline-profile.yml
+  h_25498f8d57a266 29
+.github/workflows/benchmarks.yml
+  h_25498f8d57a266 25
+.github/workflows/maestro.yml
+  h_25498f8d57a266 25
+.github/workflows/memory-profiling.yml
+  h_25498f8d57a266 30
+.github/workflows/publish-play-store.yml
+  h_25498f8d57a266 77
+AGENTS.md
+  h_25498f8d57a266 29,43,143
+README.md
+  h_25498f8d57a266 37,39,42,45,48,118
+app-config.json
+  h_25498f8d57a266 8
+app/build.gradle.kts
+  h_25498f8d57a266 64
+app/src/main/java/com/vonage/android/di/NetworkModule.kt
+  h_25498f8d57a266 25
+app/src/main/java/com/vonage/android/screen/room/MeetingRoomScreenRoute.kt
+  h_25498f8d57a266 57
+app/src/main/java/com/vonage/android/util/DeepLinkBaseUrl.kt
+  h_25498f8d57a266 6,13
+build-tools/gradle-config-plugin/src/main/kotlin/com/vonage/gradle/ConfigPropertiesGenerator.kt
+  h_25498f8d57a266 109,111,114,117,120
+build-tools/gradle-config-plugin/src/main/kotlin/com/vonage/gradle/JsonConfigPlugin.kt
+  h_25498f8d57a266 33,54
+build-tools/gradle-config-plugin/src/main/kotlin/com/vonage/gradle/tasks/GenerateConfigTask.kt
+  h_25498f8d57a266 36,43
+docs/AUTHENTICATION.md
+  h_25498f8d57a266 98,100,171
+docs/CODE_STYLE.md
+  h_25498f8d57a266 37
+docs/CONFIGURATION.md
+  h_25498f8d57a266 100-101
+docs/GETTING_STARTED.md
+  h_25498f8d57a266 27,33
+scripts/okta-token.sh
+  h_25498f8d57a266 2,7,16,222,227-228,231
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "4e3870bf6fc1e01a26021e9457237962d478e7eb",
+  "prompts": {},
+  "humans": {
+    "h_25498f8d57a266": {
+      "author": "Manuel Vera <manuel.veranieto@vonage.com>"
+    }
+  }
+}
