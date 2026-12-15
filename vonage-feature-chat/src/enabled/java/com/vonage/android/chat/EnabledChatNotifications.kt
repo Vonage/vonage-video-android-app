@@ -38,7 +38,6 @@ class EnabledChatNotifications(
     companion object Companion {
         const val DEFAULT_NOTIFICATION_PERSON = "Vonage"
         const val NOTIFICATION_CHANNEL_ID = "VeraNotificationManagerChat"
-        const val NOTIFICATION_CHANNEL_NAME = "Vonage Chat"
         const val NOTIFICATION_ID = 123
     }
 }

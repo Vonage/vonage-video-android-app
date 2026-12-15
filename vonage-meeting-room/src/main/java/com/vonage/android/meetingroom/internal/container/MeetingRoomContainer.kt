@@ -1,5 +1,6 @@
 package com.vonage.android.meetingroom.internal.container
 
+import android.app.NotificationManager
 import android.content.Context
 import com.vonage.android.archiving.VonageArchiving
 import com.vonage.android.archiving.di.ArchivingModule
@@ -20,6 +21,7 @@ import com.vonage.android.meetingroom.api.SessionKeyHolder
 import com.vonage.android.meetingroom.internal.factory.createVonageCaptions
 import com.vonage.android.meetingroom.internal.factory.createVonageScreenSharing
 import com.vonage.android.meetingroom.internal.service.MeetingRoomForegroundServiceHandler
+import com.vonage.android.meetingroom.internal.service.createFeatureNotificationChannels
 import com.vonage.android.meetingroom.internal.util.ActivityContextHolder
 import com.vonage.android.reactions.ReactionSignalPlugin
 import com.vonage.android.reactions.di.ReactionsModule
@@ -137,5 +139,14 @@ internal class MeetingRoomContainer(
 
     val getBackgroundsUseCase: GetBackgroundsUseCase by lazy {
         GetBackgroundsUseCase(backgroundEffectsRepository, userBackgroundRepository)
+    }
+
+    // Must stay after the property declarations so the delegates are initialized.
+    init {
+        createFeatureNotificationChannels(
+            manager = applicationContext.getSystemService(NotificationManager::class.java),
+            chatFeature = ChatModule.provideChatFeature(applicationContext),
+            screenSharing = vonageScreenSharing,
+        )
     }
 }
