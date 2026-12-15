@@ -1,24 +1,25 @@
 package com.vonage.audioselector
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.content.Context
-import android.media.AudioFormat
 import android.media.AudioManager
 import android.media.AudioRecord
 import android.media.AudioTrack
-import android.media.MediaRecorder
 import android.media.audiofx.AcousticEchoCanceler
 import android.media.audiofx.NoiseSuppressor
 import android.os.Process
 import android.util.Log
 import androidx.annotation.RequiresPermission
 import com.opentok.android.BaseAudioDevice
-import java.nio.BufferOverflowException
 import java.nio.ByteBuffer
-import java.nio.ReadOnlyBufferException
 import java.util.concurrent.locks.Condition
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.Volatile
+import kotlin.concurrent.withLock
+
+// Kept out of the companion object, whose constants are part of the published binary API.
+private const val NO_SAMPLES = -1
 
 /**
  * Custom audio device implementation for Vonage Video SDK.
@@ -37,13 +38,20 @@ import kotlin.concurrent.Volatile
  * - Delay estimation for audio sync
  * - Dynamic buffer sizing based on device capabilities
  *
+ * Audio errors never throw: BaseAudioDevice only reports failures through the boolean results of
+ * its init/start/stop calls, and an exception on the capture or render thread crashes the app.
+ * When the audio server dies (`ERROR_DEAD_OBJECT`) the stream is re-created a bounded number of
+ * times; any other read/write error stops that stream's thread and is logged.
+ *
  * @param context Android context for accessing AudioManager
  *
  * @see <a href="https://github.com/opentok/opentok-android-sdk-samples/blob/main/Advanced-Audio-Driver-Kotlin/app/src/main/java/com/tokbox/sample/advancedaudiodriver/AdvancedAudioDevice.java">Original implementation</a>
  */
-@Suppress("MagicNumber", "SwallowedException", "TooGenericExceptionThrown", "LoopWithTooManyJumpStatements")
-class VeraAudioDevice(
+@Suppress("MagicNumber", "SwallowedException")
+class VeraAudioDevice internal constructor(
     context: Context,
+    private val streamFactory: AudioStreamFactory,
+    recoveryBackoffMs: Long,
 ) : BaseAudioDevice() {
 
     private var audioTrack: AudioTrack? = null
@@ -94,120 +102,19 @@ class VeraAudioDevice(
 
     private var isPaused: Boolean
 
-    private val captureThread = Runnable {
-        val samplesToRec = captureSamplingRate / 100
-        var samplesRead: Int
+    private val captureRecovery = DeadObjectRecovery("AudioRecord", recoveryBackoffMs)
+    private val renderRecovery = DeadObjectRecovery("AudioTrack", recoveryBackoffMs)
 
-        try {
-            Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_AUDIO)
-        } catch (e: SecurityException) {
-            Log.e(TAG, "Process.setThreadPriority(): " + e.message)
-        }
-        while (!shutdownCaptureThread) {
-            captureLock.lock()
-            try {
-                if (!isCapturing) {
-                    captureEvent.await()
-                    continue
-                } else {
-                    if (audioRecord == null) {
-                        continue
-                    }
-                    val lengthInBytes: Int = (samplesToRec shl 1) * NUM_CHANNELS_CAPTURING
-                    val readBytes = audioRecord!!.read(tempBufRec, 0, lengthInBytes)
-                    if (readBytes >= 0) {
-                        recBuffer!!.rewind()
-                        recBuffer!!.put(tempBufRec)
-                        samplesRead = (readBytes shr 1) / NUM_CHANNELS_CAPTURING
-                    } else {
-                        when (readBytes) {
-                            AudioRecord.ERROR_BAD_VALUE ->
-                                throw RuntimeException("captureThread(): AudioRecord.ERROR_BAD_VALUE")
+    private val captureThread = Runnable { runAudioLoop("Capture", ::captureLoop) }
 
-                            AudioRecord.ERROR_INVALID_OPERATION ->
-                                throw RuntimeException("captureThread(): AudioRecord.ERROR_INVALID_OPERATION")
+    private val renderThread = Runnable { runAudioLoop("Render", ::renderLoop) }
 
-                            AudioRecord.ERROR -> throw RuntimeException("captureThread(): AudioRecord.ERROR or default")
-                            else -> throw RuntimeException("captureThread(): AudioRecord.ERROR or default")
-                        }
-                    }
-                }
-            } catch (e: BufferOverflowException) {
-                throw RuntimeException(e.message)
-            } catch (e: ReadOnlyBufferException) {
-                throw RuntimeException(e.message)
-            } finally {
-                captureLock.unlock()
-            }
-            audioBus.writeCaptureData(recBuffer, samplesRead)
-            estimatedCaptureDelay = samplesRead * 1000 / captureSamplingRate
-        }
-    }
-
-    private val renderThread = Runnable {
-        val samplesToPlay = samplesPerBuffer
-        try {
-            Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_AUDIO)
-        } catch (e: SecurityException) {
-            Log.e(TAG, "Process.setThreadPriority(): " + e.message)
-        }
-        while (!shutdownRenderThread) {
-            rendererLock.lock()
-            try {
-                if (!isRendering) {
-                    renderEvent.await()
-                } else {
-                    rendererLock.unlock()
-                    // Don't lock during audioBus calls
-                    playBuffer?.clear()
-                    val samplesRead = audioBus.readRenderData(playBuffer, samplesToPlay)
-                    rendererLock.lock()
-                    // Check if still playing after reacquiring lock
-                    if (audioTrack == null || !isRendering) {
-                        continue
-                    }
-                    val bytesRead: Int = (samplesRead shl 1) * NUM_CHANNELS_RENDERING
-                    playBuffer?.get(tempBufPlay, 0, bytesRead)
-
-                    val bytesWritten = audioTrack!!.write(tempBufPlay, 0, bytesRead)
-
-                    if (bytesWritten > 0) {
-                        // Increase by number of written samples
-                        bufferedPlaySamples += (bytesWritten shr 1) / NUM_CHANNELS_RENDERING
-
-                        // Decrease by number of played samples
-                        val pos = audioTrack!!.playbackHeadPosition
-
-                        if (pos < playPosition) {
-                            // Wrap or reset by driver
-                            playPosition = 0
-                        }
-
-                        bufferedPlaySamples -= (pos - playPosition)
-                        playPosition = pos
-
-                        // Calculate estimated delay based on buffered samples
-                        estimatedRenderDelay = bufferedPlaySamples * 1000 / outputSamplingRate
-                    } else {
-                        when (bytesWritten) {
-                            AudioTrack.ERROR_BAD_VALUE ->
-                                throw RuntimeException("renderThread(): AudioTrack.ERROR_BAD_VALUE")
-
-                            AudioTrack.ERROR_INVALID_OPERATION ->
-                                throw RuntimeException("renderThread(): AudioTrack.ERROR_INVALID_OPERATION")
-
-                            AudioTrack.ERROR -> throw RuntimeException("renderThread(): AudioTrack.ERROR or default")
-                            else -> throw RuntimeException("renderThread(): AudioTrack.ERROR or default")
-                        }
-                    }
-                }
-            } catch (e: InterruptedException) {
-                throw RuntimeException(e.message)
-            } finally {
-                rendererLock.unlock()
-            }
-        }
-    }
+    /**
+     * Uses the default platform audio streams.
+     *
+     * @param context Android context for accessing AudioManager
+     */
+    constructor(context: Context) : this(context, PlatformAudioStreamFactory, DeadObjectRecovery.DEFAULT_BACKOFF_MS)
 
     init {
         recBuffer = ByteBuffer.allocateDirect(DEFAULT_BUFFER_SIZE.coerceAtLeast(0))
@@ -251,50 +158,14 @@ class VeraAudioDevice(
      * Creates AudioRecord instance with noise suppression and echo cancellation
      * if available on the device. Starts the capture thread for processing audio.
      *
-     * @return True if initialization succeeded
-     * @throws RuntimeException if AudioRecord cannot be initialized
+     * @return True if initialization succeeded, false if AudioRecord cannot be initialized
      */
     @RequiresPermission(Manifest.permission.RECORD_AUDIO)
     override fun initCapturer(): Boolean {
-        val minRecBufSize = AudioRecord.getMinBufferSize(
-            captureSettings.getSampleRate(),
-            AudioFormat.CHANNEL_IN_MONO,
-            AudioFormat.ENCODING_PCM_16BIT
-        )
-        // Double size for safety margin
-        val recBufSize = minRecBufSize * 2
-
-        noiseSuppressor?.release()
-        noiseSuppressor = null
-
-        echoCanceler?.release()
-        echoCanceler = null
-
-        audioRecord?.release()
-        audioRecord = null
-
-        audioRecord = AudioRecord(
-            MediaRecorder.AudioSource.VOICE_COMMUNICATION,
-            captureSettings.getSampleRate(),
-            AudioFormat.CHANNEL_IN_MONO,
-            AudioFormat.ENCODING_PCM_16BIT,
-            recBufSize
-        )
-
-        if (NoiseSuppressor.isAvailable()) {
-            audioRecord?.let { noiseSuppressor = NoiseSuppressor.create(it.audioSessionId) }
+        Log.d(TAG, "Init capturer")
+        if (!captureLock.withLock { createAudioRecord() }) {
+            return false
         }
-
-        if (AcousticEchoCanceler.isAvailable()) {
-            audioRecord?.let { echoCanceler = AcousticEchoCanceler.create(it.audioSessionId) }
-        }
-
-        // Verify AudioRecord is ready to use
-        if (audioRecord?.state != AudioRecord.STATE_INITIALIZED) {
-            Log.e(TAG, "Audio capture could not be initialized")
-            throw RuntimeException("Audio capture could not be initialized")
-        }
-
         shutdownCaptureThread = false
         Thread(captureThread).start()
         return true
@@ -308,12 +179,21 @@ class VeraAudioDevice(
      */
     override fun startCapturer(): Boolean {
         Log.d(TAG, "Start capturer")
-        checkNotNull(audioRecord) { "startCapturer(): startRecording() called on an uninitialized AudioRecord" }
-        audioRecord?.startRecording()
-        captureLock.lock()
-        isCapturing = true
-        captureEvent.signal()
-        captureLock.unlock()
+        captureLock.withLock {
+            val record = audioRecord
+            if (record == null) {
+                Log.e(TAG, "startCapturer(): AudioRecord is not initialized")
+                return false
+            }
+            try {
+                record.startRecording()
+            } catch (e: IllegalStateException) {
+                Log.e(TAG, "startCapturer(): startRecording() failed", e)
+                return false
+            }
+            isCapturing = true
+            captureEvent.signal()
+        }
         return true
     }
 
@@ -324,13 +204,16 @@ class VeraAudioDevice(
      */
     override fun stopCapturer(): Boolean {
         Log.d(TAG, "Stop capturer")
-        checkNotNull(audioRecord) { "stopCapturer(): stop() called on an uninitialized AudioRecord" }
-        captureLock.lock()
-        if (audioRecord?.recordingState == AudioRecord.RECORDSTATE_RECORDING) {
-            audioRecord?.stop()
+        captureLock.withLock {
+            isCapturing = false
+            try {
+                if (audioRecord?.recordingState == AudioRecord.RECORDSTATE_RECORDING) {
+                    audioRecord?.stop()
+                }
+            } catch (e: IllegalStateException) {
+                Log.w(TAG, "stopCapturer(): stop() failed", e)
+            }
         }
-        isCapturing = false
-        captureLock.unlock()
         return true
     }
 
@@ -343,20 +226,101 @@ class VeraAudioDevice(
      */
     override fun destroyCapturer(): Boolean {
         Log.d(TAG, "Destroy capturer")
-        captureLock.lock()
-        // Release echo canceler
+        captureLock.withLock {
+            releaseAudioRecord()
+            shutdownCaptureThread = true
+            captureEvent.signal()
+        }
+        return true
+    }
+
+    /** Must be called holding [captureLock]. */
+    @RequiresPermission(Manifest.permission.RECORD_AUDIO)
+    private fun createAudioRecord(): Boolean {
+        releaseAudioRecord()
+        val record = try {
+            streamFactory.createAudioRecord(captureSettings.getSampleRate())
+        } catch (e: IllegalArgumentException) {
+            Log.e(TAG, "Audio capture could not be created", e)
+            return false
+        }
+        audioRecord = record
+        if (record.state != AudioRecord.STATE_INITIALIZED) {
+            Log.e(TAG, "Audio capture could not be initialized")
+            releaseAudioRecord()
+            return false
+        }
+        if (NoiseSuppressor.isAvailable()) {
+            noiseSuppressor = NoiseSuppressor.create(record.audioSessionId)
+        }
+        if (AcousticEchoCanceler.isAvailable()) {
+            echoCanceler = AcousticEchoCanceler.create(record.audioSessionId)
+        }
+        return true
+    }
+
+    /** Must be called holding [captureLock]. */
+    private fun releaseAudioRecord() {
         echoCanceler?.release()
         echoCanceler = null
-        // Release noise suppressor
         noiseSuppressor?.release()
         noiseSuppressor = null
-
         audioRecord?.release()
         audioRecord = null
-        shutdownCaptureThread = true
-        captureEvent.signal()
-        captureLock.unlock()
-        return true
+    }
+
+    private fun captureLoop() {
+        val lengthInBytes: Int = ((captureSamplingRate / 100) shl 1) * NUM_CHANNELS_CAPTURING
+        while (!shutdownCaptureThread) {
+            var samplesRead = NO_SAMPLES
+            captureLock.withLock {
+                val record = audioRecord
+                if (!isCapturing || record == null) {
+                    captureEvent.await()
+                } else {
+                    val readBytes = record.read(tempBufRec, 0, lengthInBytes)
+                    if (readBytes >= 0) {
+                        captureRecovery.reset()
+                        recBuffer!!.rewind()
+                        recBuffer!!.put(tempBufRec)
+                        samplesRead = (readBytes shr 1) / NUM_CHANNELS_CAPTURING
+                    } else if (!handleCaptureError(readBytes)) {
+                        return
+                    }
+                }
+            }
+            if (samplesRead != NO_SAMPLES) {
+                audioBus.writeCaptureData(recBuffer, samplesRead)
+                estimatedCaptureDelay = samplesRead * 1000 / captureSamplingRate
+            }
+        }
+    }
+
+    /** Must be called holding [captureLock]. Returns false when capturing has to stop. */
+    private fun handleCaptureError(errorCode: Int): Boolean {
+        if (errorCode != AudioRecord.ERROR_DEAD_OBJECT) {
+            Log.e(TAG, "AudioRecord.read() failed with error $errorCode, stopping capture")
+            return false
+        }
+        return captureRecovery.recover(captureEvent, { shutdownCaptureThread }, ::recreateAudioRecord)
+    }
+
+    // Only reachable once initCapturer(), which requires the permission, has succeeded.
+    @SuppressLint("MissingPermission")
+    private fun recreateAudioRecord(): Boolean {
+        if (!createAudioRecord()) {
+            return false
+        }
+        if (!isCapturing) {
+            return true
+        }
+        return try {
+            audioRecord?.startRecording()
+            true
+        } catch (e: IllegalStateException) {
+            Log.w(TAG, "Re-created AudioRecord could not start recording", e)
+            false
+        }
     }
     //endregion
 
@@ -366,12 +330,13 @@ class VeraAudioDevice(
      *
      * Creates AudioTrack instance and starts the render thread for audio playback.
      *
-     * @return True if initialization succeeded
+     * @return True if initialization succeeded, false if AudioTrack cannot be initialized
      */
     override fun initRenderer(): Boolean {
         Log.d(TAG, "Init Renderer")
-        createAudioTrack()
-        bufferedPlaySamples = 0
+        if (!rendererLock.withLock { createAudioTrack() }) {
+            return false
+        }
         shutdownRenderThread = false
         Thread(renderThread).start()
         return true
@@ -384,12 +349,21 @@ class VeraAudioDevice(
      */
     override fun startRenderer(): Boolean {
         Log.d(TAG, "Start Renderer")
-        checkNotNull(audioTrack) { "startRenderer(): play() called on uninitialized AudioTrack" }
-        audioTrack?.play()
-        rendererLock.lock()
-        isRendering = true
-        renderEvent.signal()
-        rendererLock.unlock()
+        rendererLock.withLock {
+            val track = audioTrack
+            if (track == null) {
+                Log.e(TAG, "startRenderer(): AudioTrack is not initialized")
+                return false
+            }
+            try {
+                track.play()
+            } catch (e: IllegalStateException) {
+                Log.e(TAG, "startRenderer(): play() failed", e)
+                return false
+            }
+            isRendering = true
+            renderEvent.signal()
+        }
         return true
     }
 
@@ -400,14 +374,17 @@ class VeraAudioDevice(
      */
     override fun stopRenderer(): Boolean {
         Log.d(TAG, "Stop Renderer")
-        checkNotNull(audioTrack) { "stopRenderer(): stop() called on uninitialized AudioTrack" }
-        rendererLock.lock()
-        if (audioTrack?.playState == AudioTrack.PLAYSTATE_PLAYING) {
-            audioTrack?.stop()
+        rendererLock.withLock {
+            isRendering = false
+            try {
+                if (audioTrack?.playState == AudioTrack.PLAYSTATE_PLAYING) {
+                    audioTrack?.stop()
+                }
+                audioTrack?.flush()
+            } catch (e: IllegalStateException) {
+                Log.w(TAG, "stopRenderer(): stop() failed", e)
+            }
         }
-        audioTrack?.flush()
-        isRendering = false
-        rendererLock.unlock()
         return true
     }
 
@@ -420,6 +397,88 @@ class VeraAudioDevice(
         Log.d(TAG, "Destroy Renderer")
         destroyAudioTrack()
         return true
+    }
+
+    private fun renderLoop() {
+        val samplesToPlay = samplesPerBuffer
+        while (!shutdownRenderThread) {
+            val canRender = rendererLock.withLock {
+                val ready = isRendering && audioTrack != null
+                if (!ready) {
+                    renderEvent.await()
+                }
+                ready
+            }
+            if (!canRender) {
+                continue
+            }
+            // Don't lock during audioBus calls
+            playBuffer?.clear()
+            val samplesRead = audioBus.readRenderData(playBuffer, samplesToPlay)
+            rendererLock.withLock {
+                // Check if still playing after reacquiring lock
+                val track = audioTrack
+                if (track != null && isRendering && !writeRenderData(track, samplesRead)) {
+                    return
+                }
+            }
+        }
+    }
+
+    /** Must be called holding [rendererLock]. Returns false when rendering has to stop. */
+    private fun writeRenderData(track: AudioTrack, samplesRead: Int): Boolean {
+        val bytesRead: Int = (samplesRead shl 1) * NUM_CHANNELS_RENDERING
+        playBuffer?.get(tempBufPlay, 0, bytesRead)
+
+        val bytesWritten = track.write(tempBufPlay, 0, bytesRead)
+        if (bytesWritten < 0) {
+            return handleRenderError(bytesWritten)
+        }
+        renderRecovery.reset()
+        if (bytesWritten > 0) {
+            // Increase by number of written samples
+            bufferedPlaySamples += (bytesWritten shr 1) / NUM_CHANNELS_RENDERING
+
+            // Decrease by number of played samples
+            val pos = track.playbackHeadPosition
+
+            if (pos < playPosition) {
+                // Wrap or reset by driver
+                playPosition = 0
+            }
+
+            bufferedPlaySamples -= (pos - playPosition)
+            playPosition = pos
+
+            // Calculate estimated delay based on buffered samples
+            estimatedRenderDelay = bufferedPlaySamples * 1000 / outputSamplingRate
+        }
+        return true
+    }
+
+    /** Must be called holding [rendererLock]. Returns false when rendering has to stop. */
+    private fun handleRenderError(errorCode: Int): Boolean {
+        if (errorCode != AudioTrack.ERROR_DEAD_OBJECT) {
+            Log.e(TAG, "AudioTrack.write() failed with error $errorCode, stopping rendering")
+            return false
+        }
+        return renderRecovery.recover(renderEvent, { shutdownRenderThread }, ::recreateAudioTrack)
+    }
+
+    private fun recreateAudioTrack(): Boolean {
+        if (!createAudioTrack()) {
+            return false
+        }
+        if (!isRendering) {
+            return true
+        }
+        return try {
+            audioTrack?.play()
+            true
+        } catch (e: IllegalStateException) {
+            Log.w(TAG, "Re-created AudioTrack could not start playing", e)
+            false
+        }
     }
     //endregion
 
@@ -470,45 +529,53 @@ class VeraAudioDevice(
         isPaused = false
     }
 
-    private fun createAudioTrack() {
-        // get the minimum buffer size that can be used
-        val minPlayBufSize = AudioTrack.getMinBufferSize(
-            rendererSettings.getSampleRate(),
-            AudioFormat.CHANNEL_OUT_MONO,
-            AudioFormat.ENCODING_PCM_16BIT
-        )
+    /** Must be called holding [rendererLock]. */
+    private fun createAudioTrack(): Boolean {
+        audioTrack?.release()
+        audioTrack = null
 
-        if (audioTrack != null) {
-            audioTrack?.release()
-            audioTrack = null
-        }
-
-        try {
-            audioTrack = AudioTrack(
-                AudioManager.STREAM_VOICE_CALL,
-                rendererSettings.getSampleRate(),
-                AudioFormat.CHANNEL_OUT_MONO,
-                AudioFormat.ENCODING_PCM_16BIT,
-                if (minPlayBufSize >= 6000) minPlayBufSize else minPlayBufSize * 2,
-                AudioTrack.MODE_STREAM
-            )
+        val track = try {
+            streamFactory.createAudioTrack(rendererSettings.getSampleRate())
         } catch (e: IllegalArgumentException) {
-            throw RuntimeException(e.message)
+            Log.e(TAG, "Audio renderer could not be created", e)
+            return false
         }
-
-        // Check that the audioRecord is ready to be used.
-        if (audioTrack?.state != AudioTrack.STATE_INITIALIZED) {
-            throw RuntimeException("Audio renderer not initialized " + rendererSettings.getSampleRate())
+        audioTrack = track
+        if (track.state != AudioTrack.STATE_INITIALIZED) {
+            Log.e(TAG, "Audio renderer not initialized " + rendererSettings.getSampleRate())
+            track.release()
+            audioTrack = null
+            return false
         }
+        bufferedPlaySamples = 0
+        playPosition = 0
+        return true
     }
 
     private fun destroyAudioTrack() {
-        rendererLock.lock()
-        audioTrack?.release()
-        audioTrack = null
-        shutdownRenderThread = true
-        renderEvent.signal()
-        rendererLock.unlock()
+        rendererLock.withLock {
+            audioTrack?.release()
+            audioTrack = null
+            shutdownRenderThread = true
+            renderEvent.signal()
+        }
+    }
+
+    /** Anything escaping an audio thread crashes the app, so failures end only that thread. */
+    @Suppress("TooGenericExceptionCaught")
+    private fun runAudioLoop(name: String, loop: () -> Unit) {
+        try {
+            Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_AUDIO)
+        } catch (e: SecurityException) {
+            Log.e(TAG, "Process.setThreadPriority(): " + e.message)
+        }
+        try {
+            loop()
+        } catch (e: InterruptedException) {
+            Log.w(TAG, "$name thread interrupted", e)
+        } catch (e: RuntimeException) {
+            Log.e(TAG, "$name thread stopped after an unexpected error", e)
+        }
     }
 
     private companion object {
