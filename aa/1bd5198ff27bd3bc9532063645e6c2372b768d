@@ -1,0 +1,19 @@
+vonage-video-core/src/test/java/com/vonage/android/kotlin/VonageVideoClientTest.kt
+  s_23cd65b4408516::t_e56b6ab97ee432 1-63
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "aa1bd5198ff27bd3bc9532063645e6c2372b768d",
+  "prompts": {},
+  "sessions": {
+    "s_23cd65b4408516": {
+      "agent_id": {
+        "tool": "kiro",
+        "id": "sess_2905b835-684b-4496-a86b-394a2324905f",
+        "model": "auto"
+      },
+      "human_author": "Manuel Vera <manuel.veranieto@vonage.com>"
+    }
+  }
+}
