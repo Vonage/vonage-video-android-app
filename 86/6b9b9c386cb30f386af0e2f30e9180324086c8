@@ -1,0 +1,27 @@
+vonage-meeting-room/src/test/java/com/vonage/android/meetingroom/internal/service/FeatureNotificationChannelsTest.kt
+  s_23cd65b4408516::t_dea8ee2eeb9b73 1-41
+vonage-meeting-room/src/main/java/com/vonage/android/meetingroom/internal/service/FeatureNotificationChannels.kt
+  s_23cd65b4408516::t_31090597d1cf37 9-10
+  s_23cd65b4408516::t_98c7bd6afdf430 6-8
+  s_23cd65b4408516::t_571d1819e701ad 11-13
+vonage-meeting-room/src/main/java/com/vonage/android/meetingroom/internal/container/MeetingRoomContainer.kt
+  s_23cd65b4408516::t_d572eba8b18129 144
+  s_23cd65b4408516::t_074a6d1f6790a7 143
+  s_23cd65b4408516::t_1419865df14cdc 145-147
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "866b9b9c386cb30f386af0e2f30e9180324086c8",
+  "prompts": {},
+  "sessions": {
+    "s_23cd65b4408516": {
+      "agent_id": {
+        "tool": "kiro",
+        "id": "sess_2905b835-684b-4496-a86b-394a2324905f",
+        "model": "auto"
+      },
+      "human_author": "Manuel Vera <manuel.veranieto@vonage.com>"
+    }
+  }
+}
