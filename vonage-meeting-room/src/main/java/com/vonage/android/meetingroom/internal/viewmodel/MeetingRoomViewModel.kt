@@ -78,7 +78,6 @@ internal class MeetingRoomViewModel(
 
     private var call: CallFacade? = null
 
-    /** The current session attempt: fetching it, then listening to its events until it ends. */
     private var sessionJob: Job? = null
     private val callEnded = AtomicBoolean(false)
 
@@ -100,11 +99,6 @@ internal class MeetingRoomViewModel(
         observeUiStateForPublicBridge()
     }
 
-    /**
-     * Starts the meeting room session. Safe to call again on the same instance (return from
-     * Settings, configuration change): only the activity context is refreshed, so a second session
-     * and publisher are never opened. Use [retry] to replace a failed session.
-     */
     fun setup(context: Context) {
         container.activityContextHolder.setActivityContext(context)
         // Main-thread only, so the job reference is set before any second call can read it.
@@ -127,9 +121,7 @@ internal class MeetingRoomViewModel(
         startSession()
     }
 
-    /** Ends the failed session, unpublishing its camera, before opening a new one. */
     fun retry() {
-        // Ignores a second tap: the first one already cleared the error.
         if (sessionJob == null || callEnded.get() || !_uiState.value.isError) return
         releaseSession()
         _uiState.update { state -> state.copy(call = null, isLoading = true, isError = false, errorMessage = null) }
@@ -185,7 +177,6 @@ internal class MeetingRoomViewModel(
         }
     }
 
-    /** Stops listening to the current session and ends it, which unpublishes and destroys its publisher. */
     private fun releaseSession() {
         // Cancel first so the old session's events can no longer touch the UI state.
         sessionJob?.cancel()
@@ -217,7 +208,6 @@ internal class MeetingRoomViewModel(
             .launchIn(viewModelScope)
     }
 
-    /** Launched in the session job, so cancelling that job also stops listening to this session. */
     private fun CoroutineScope.connect(
         sessionInfo: SessionInfo,
         roomName: String,

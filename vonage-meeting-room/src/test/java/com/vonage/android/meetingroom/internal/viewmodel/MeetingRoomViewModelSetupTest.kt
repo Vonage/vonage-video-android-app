@@ -42,7 +42,6 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.RegisterExtension
 
-/** Repeated [MeetingRoomViewModel.setup] and Retry; general behavior lives in [MeetingRoomViewModelTest]. */
 class MeetingRoomViewModelSetupTest {
 
     @RegisterExtension
