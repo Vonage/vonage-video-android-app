@@ -1,0 +1,27 @@
+vonage-audio-selector/src/main/java/com/vonage/audioselector/DeadObjectRecovery.kt
+  s_23cd65b4408516::t_4b01853eb3ae54 1-46
+vonage-audio-selector/src/main/java/com/vonage/audioselector/VeraAudioDevice.kt
+  s_23cd65b4408516::t_d19bbb540cad0e 50-51,53
+  s_23cd65b4408516::t_7e8229928b481b 54
+vonage-audio-selector/src/test/java/com/vonage/audioselector/VeraAudioDeviceTest.kt
+  s_23cd65b4408516::t_bc5ef7a350c34b 1-169
+  s_23cd65b4408516::t_248797cb595c07 170
+vonage-audio-selector/src/main/java/com/vonage/audioselector/AudioStreamFactory.kt
+  s_23cd65b4408516::t_ab289ff2bdd54d 1-59
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "46ce2232bcf0b6e943ba5f7801925a4b889907d8",
+  "prompts": {},
+  "sessions": {
+    "s_23cd65b4408516": {
+      "agent_id": {
+        "tool": "kiro",
+        "id": "sess_2905b835-684b-4496-a86b-394a2324905f",
+        "model": "auto"
+      },
+      "human_author": "Manuel Vera <manuel.veranieto@vonage.com>"
+    }
+  }
+}
