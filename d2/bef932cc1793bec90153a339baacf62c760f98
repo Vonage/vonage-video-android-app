@@ -1,0 +1,24 @@
+vonage-meeting-room/src/main/java/com/vonage/android/meetingroom/internal/viewmodel/MeetingRoomViewModel.kt
+  s_23cd65b4408516::t_b23a396b42b635 103-107,110-128,130-138,196-197
+  s_23cd65b4408516::t_002cbce18e8d1e 186,188-189
+  s_23cd65b4408516::t_8ec87ae6186e64 139
+  s_23cd65b4408516::t_3533379d0995a8 190-195
+vonage-meeting-room/src/test/java/com/vonage/android/meetingroom/internal/viewmodel/MeetingRoomViewModelSetupTest.kt
+  s_23cd65b4408516::t_6d530afbdf778b 1-253
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d2bef932cc1793bec90153a339baacf62c760f98",
+  "prompts": {},
+  "sessions": {
+    "s_23cd65b4408516": {
+      "agent_id": {
+        "tool": "kiro",
+        "id": "sess_2905b835-684b-4496-a86b-394a2324905f",
+        "model": "auto"
+      },
+      "human_author": "Manuel Vera <manuel.veranieto@vonage.com>"
+    }
+  }
+}
