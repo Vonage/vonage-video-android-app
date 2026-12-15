@@ -13,6 +13,8 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import java.nio.ByteBuffer
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
@@ -93,6 +95,44 @@ class VeraAudioDeviceTest {
         Thread.sleep(SETTLE_MS)
         verify(exactly = 1) { record.read(any<ByteArray>(), any(), any()) }
         verify(exactly = 1) { streamFactory.createAudioRecord(any()) }
+        verify { record.release() }
+        assertTrue(sut.stopCapturer())
+        assertFalse(sut.startCapturer())
+        assertNull(uncaught.get())
+    }
+
+    @Test
+    fun `given destroy while capturing THEN capture thread exits`() {
+        val record = audioRecord(READ_BYTES)
+        every { streamFactory.createAudioRecord(any()) } returns record
+        val captureThread = AtomicReference<Thread>()
+        val writeEntered = CountDownLatch(1)
+        val resumeWrite = CountDownLatch(1)
+        every { audioBus.writeCaptureData(any<ByteBuffer>(), any()) } answers {
+            captureThread.compareAndSet(null, Thread.currentThread())
+            writeEntered.countDown()
+            resumeWrite.await()
+        }
+        val releaseEntered = CountDownLatch(1)
+        val resumeRelease = CountDownLatch(1)
+        every { record.release() } answers {
+            releaseEntered.countDown()
+            resumeRelease.await()
+        }
+        assertTrue(sut.initCapturer())
+        assertTrue(sut.startCapturer())
+        assertTrue(writeEntered.await(TIMEOUT_MS, TimeUnit.MILLISECONDS))
+
+        // Destroy holds the lock while the capture thread passes its shutdown check and blocks on it.
+        val destroy = Thread { sut.destroyCapturer() }.apply { start() }
+        assertTrue(releaseEntered.await(TIMEOUT_MS, TimeUnit.MILLISECONDS))
+        resumeWrite.countDown()
+        awaitState(captureThread.get(), Thread.State.WAITING)
+        resumeRelease.countDown()
+        destroy.join(TIMEOUT_MS)
+
+        captureThread.get().join(TIMEOUT_MS)
+        assertFalse(captureThread.get().isAlive)
         assertNull(uncaught.get())
     }
 
@@ -133,6 +173,9 @@ class VeraAudioDeviceTest {
         Thread.sleep(SETTLE_MS)
         verify(exactly = 1) { track.write(any<ByteArray>(), any(), any()) }
         verify(exactly = 1) { streamFactory.createAudioTrack(any()) }
+        verify { track.release() }
+        assertTrue(sut.stopRenderer())
+        assertFalse(sut.startRenderer())
         assertNull(uncaught.get())
     }
 
@@ -152,7 +195,14 @@ class VeraAudioDeviceTest {
         }
     }
 
-    /** Returns [results] in order, repeating the last one, paced like a blocking audio call. */
+    private fun awaitState(thread: Thread, state: Thread.State) {
+        val deadline = System.currentTimeMillis() + TIMEOUT_MS
+        while (thread.state != state && System.currentTimeMillis() < deadline) {
+            Thread.sleep(1)
+        }
+        assertTrue(thread.state == state, "thread is ${thread.state}, expected $state")
+    }
+
     private fun paced(results: IntArray): () -> Int {
         val queue = ArrayDeque(results.toList())
         return {

@@ -8,11 +8,6 @@ import android.media.AudioTrack
 import android.media.MediaRecorder
 import androidx.annotation.RequiresPermission
 
-/**
- * Creates the platform audio streams used by [VeraAudioDevice].
- *
- * Exists so tests can replace the streams and simulate failures such as a dead audio server.
- */
 internal interface AudioStreamFactory {
 
     @RequiresPermission(Manifest.permission.RECORD_AUDIO)

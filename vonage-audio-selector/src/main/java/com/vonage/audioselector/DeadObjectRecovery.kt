@@ -4,12 +4,6 @@ import android.util.Log
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.locks.Condition
 
-/**
- * Bounded re-creation of an audio stream after its audio server died (`ERROR_DEAD_OBJECT`).
- *
- * Attempts accumulate until [reset] is called after a successful read or write, so a stream that
- * dies again right after being re-created still gives up after [MAX_ATTEMPTS].
- */
 internal class DeadObjectRecovery(
     private val streamName: String,
     private val backoffMs: Long,
@@ -20,12 +14,7 @@ internal class DeadObjectRecovery(
         attempts = 0
     }
 
-    /**
-     * Must be called holding the lock that owns [condition]. Waiting on it releases the lock, so
-     * stop/destroy calls are not blocked by the back-off and their signal ends it early.
-     *
-     * @return true if the stream loop can go on, false if it should stop.
-     */
+    /** Must be called holding the lock that owns [condition]. */
     fun recover(condition: Condition, isShutdown: () -> Boolean, recreate: () -> Boolean): Boolean {
         while (attempts < MAX_ATTEMPTS) {
             attempts++

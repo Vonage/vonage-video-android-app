@@ -38,11 +38,6 @@ private const val NO_SAMPLES = -1
  * - Delay estimation for audio sync
  * - Dynamic buffer sizing based on device capabilities
  *
- * Audio errors never throw: BaseAudioDevice only reports failures through the boolean results of
- * its init/start/stop calls, and an exception on the capture or render thread crashes the app.
- * When the audio server dies (`ERROR_DEAD_OBJECT`) the stream is re-created a bounded number of
- * times; any other read/write error stops that stream's thread and is logged.
- *
  * @param context Android context for accessing AudioManager
  *
  * @see <a href="https://github.com/opentok/opentok-android-sdk-samples/blob/main/Advanced-Audio-Driver-Kotlin/app/src/main/java/com/tokbox/sample/advancedaudiodriver/AdvancedAudioDevice.java">Original implementation</a>
@@ -109,11 +104,6 @@ class VeraAudioDevice internal constructor(
 
     private val renderThread = Runnable { runAudioLoop("Render", ::renderLoop) }
 
-    /**
-     * Uses the default platform audio streams.
-     *
-     * @param context Android context for accessing AudioManager
-     */
     constructor(context: Context) : this(context, PlatformAudioStreamFactory, DeadObjectRecovery.DEFAULT_BACKOFF_MS)
 
     init {
@@ -274,6 +264,8 @@ class VeraAudioDevice internal constructor(
         while (!shutdownCaptureThread) {
             var samplesRead = NO_SAMPLES
             captureLock.withLock {
+                // destroyCapturer() may have signalled before this thread started waiting.
+                if (shutdownCaptureThread) return
                 val record = audioRecord
                 if (!isCapturing || record == null) {
                     captureEvent.await()
@@ -296,13 +288,15 @@ class VeraAudioDevice internal constructor(
         }
     }
 
-    /** Must be called holding [captureLock]. Returns false when capturing has to stop. */
+    /** Must be called holding [captureLock]. */
     private fun handleCaptureError(errorCode: Int): Boolean {
         if (errorCode != AudioRecord.ERROR_DEAD_OBJECT) {
             Log.e(TAG, "AudioRecord.read() failed with error $errorCode, stopping capture")
-            return false
+        } else if (captureRecovery.recover(captureEvent, { shutdownCaptureThread }, ::recreateAudioRecord)) {
+            return true
         }
-        return captureRecovery.recover(captureEvent, { shutdownCaptureThread }, ::recreateAudioRecord)
+        releaseAudioRecord()
+        return false
     }
 
     // Only reachable once initCapturer(), which requires the permission, has succeeded.
@@ -403,6 +397,8 @@ class VeraAudioDevice internal constructor(
         val samplesToPlay = samplesPerBuffer
         while (!shutdownRenderThread) {
             val canRender = rendererLock.withLock {
+                // destroyRenderer() may have signalled before this thread started waiting.
+                if (shutdownRenderThread) return
                 val ready = isRendering && audioTrack != null
                 if (!ready) {
                     renderEvent.await()
@@ -425,7 +421,7 @@ class VeraAudioDevice internal constructor(
         }
     }
 
-    /** Must be called holding [rendererLock]. Returns false when rendering has to stop. */
+    /** Must be called holding [rendererLock]. */
     private fun writeRenderData(track: AudioTrack, samplesRead: Int): Boolean {
         val bytesRead: Int = (samplesRead shl 1) * NUM_CHANNELS_RENDERING
         playBuffer?.get(tempBufPlay, 0, bytesRead)
@@ -456,13 +452,16 @@ class VeraAudioDevice internal constructor(
         return true
     }
 
-    /** Must be called holding [rendererLock]. Returns false when rendering has to stop. */
+    /** Must be called holding [rendererLock]. */
     private fun handleRenderError(errorCode: Int): Boolean {
         if (errorCode != AudioTrack.ERROR_DEAD_OBJECT) {
             Log.e(TAG, "AudioTrack.write() failed with error $errorCode, stopping rendering")
-            return false
+        } else if (renderRecovery.recover(renderEvent, { shutdownRenderThread }, ::recreateAudioTrack)) {
+            return true
         }
-        return renderRecovery.recover(renderEvent, { shutdownRenderThread }, ::recreateAudioTrack)
+        audioTrack?.release()
+        audioTrack = null
+        return false
     }
 
     private fun recreateAudioTrack(): Boolean {
@@ -561,7 +560,6 @@ class VeraAudioDevice internal constructor(
         }
     }
 
-    /** Anything escaping an audio thread crashes the app, so failures end only that thread. */
     @Suppress("TooGenericExceptionCaught")
     private fun runAudioLoop(name: String, loop: () -> Unit) {
         try {
