@@ -22,7 +22,7 @@ object NetworkModule {
     fun provideVeraApiClient(
         authTokenProvider: OktaAuthTokenProvider,
         e2eForceUnauthorizedInterceptor: E2eForceUnauthorizedInterceptor,
-    ): VeraApiClient = VeraApiClient.Builder(BuildConfig.BASE_API_URL)
+    ): VeraApiClient = VeraApiClient.Builder(BuildConfig.API_URL)
         .logBodies(BuildConfig.DEBUG)
         .userAgent(veraUserAgent())
         .authTokenProvider(authTokenProvider)

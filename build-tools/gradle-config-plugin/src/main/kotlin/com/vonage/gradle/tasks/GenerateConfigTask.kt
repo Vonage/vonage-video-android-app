@@ -33,14 +33,14 @@ abstract class GenerateConfigTask : DefaultTask() {
 
     /**
      * `local.properties`, when present. Declared as an optional input because it supplies the
-     * placeholder values (for example `BASE_API_URL`) substituted into the generated output.
+     * placeholder values (for example `API_URL`) substituted into the generated output.
      */
     @get:InputFile
     @get:Optional
     @get:PathSensitive(PathSensitivity.NONE)
     abstract val localPropertiesFile: RegularFileProperty
 
-    /** `BASE_API_URL` from the environment (CI), which overrides `local.properties`. */
+    /** `API_URL` from the environment (CI), which overrides `local.properties`. */
     @get:Input
     @get:Optional
     abstract val baseApiUrlFromEnv: Property<String>
@@ -73,6 +73,8 @@ abstract class GenerateConfigTask : DefaultTask() {
             localPropertiesFile = localPropertiesFile.asFile.orNull,
             baseApiUrlFromEnv = baseApiUrlFromEnv.orNull,
             gradlePropertiesFile = gradlePropertiesFile.get().asFile,
+            // The eager pass in JsonConfigPlugin already warns once per build.
+            onWarning = { logger.info("jsonConfig: $it") },
         )
 
         val packageName = outputPackage.get()

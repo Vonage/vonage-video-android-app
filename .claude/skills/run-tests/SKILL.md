@@ -11,7 +11,7 @@ In kiro this attaches when a unit-test file is in context; pull it in with `#ver
 
 Pick the narrowest task that covers the change. The naive `./gradlew test` builds and runs **every** flavor combination — `vonage-meeting-room` alone has 8 variants (captions × screensharing × debug/release) and each feature module runs its `disabled` variant too, where there are no tests. The per-variant tasks below give the same coverage in a fraction of the time and are what CI effectively exercises.
 
-Prerequisite for anything under `:app:` — `BASE_API_URL` in `local.properties` or the env (`/setup`, `#vera-setup`). Other modules don't need it.
+Prerequisite for anything under `:app:` — `API_URL` in `local.properties` or the env (`/setup`, `#vera-setup`). Other modules don't need it.
 
 ## Routing: changed file → task
 
@@ -26,7 +26,7 @@ Prerequisite for anything under `:app:` — `BASE_API_URL` in `local.properties`
 | `vonage-video-ui-compose/src/test/**ScreenshotTest.kt` or any `src/main` Compose component there | `./gradlew :vonage-video-ui-compose:verifyRoborazziDebug` | Snapshot compare against committed goldens (1 % threshold). Failures → `/record-snapshots` (`#vera-snapshot-tests`). |
 | `app/src/androidTest` | `./gradlew :app:pixelDebugAndroidTest` (Gradle Managed Device, what CI runs) or `./gradlew :app:connectedDebugAndroidTest` (attached device/emulator) | Hilt + Compose UI tests, JUnit 4, `HiltTestRunner`. |
 | `vonage-meeting-room/src/androidTest` | `./gradlew :vonage-meeting-room:connectedCaptionsEnabledScreensharingEnabledDebugAndroidTest` | No managed device is defined for this module; needs a connected device. |
-| `build-tools/gradle-config-plugin` | `./gradlew generateVonageConfig` then `:app:testDebugUnitTest --tests '*GetConfigTest'` | The plugin has no unit tests; the app's `GetConfigTest` pins the generated mapping. |
+| `build-tools/gradle-config-plugin` | `./gradlew -p build-tools :gradle-config-plugin:test`, then `./gradlew generateVonageConfig :app:testDebugUnitTest --tests '*GetConfigTest'` | Plugin unit tests (JUnit 5) cover `ConfigPropertiesGenerator`, including the defaults merge; the app's `GetConfigTest` pins the generated mapping. |
 | `.maestro/flows/*.yaml`, test tags, screen routes | `./scripts/run_maestro_tests.sh [flow.yaml]` | See E2E below. |
 
 A change to a `vonage-video-core` interface also needs the consumers: `vonage-meeting-room` (all-enabled variant) and `:app:testDebugUnitTest`. When unsure, run the CI gate.
@@ -64,7 +64,7 @@ Most unit tests use JUnit 5 (`org.junit.jupiter.api.Test`, backtick names or `gi
 maestro test --env APP_ID=com.vonage.android.debug --env ROOM_NAME=local-$RANDOM .maestro/flows/create-new-room.yaml
 ```
 
-Flows need a reachable backend (`BASE_API_URL`) and a real emulator; CI (`.github/workflows/maestro.yml`) runs them against the **release** APK with `APP_ID=com.vonage.android` and pre-grants camera/mic/Bluetooth/notification permissions with `adb shell pm grant`. Flows target Compose `testTag`s exposed as resource ids (`testTagsAsResourceId`), kebab-case ids shared with iOS; `*.yaml.disabled` flows are skipped. Flow list: `.maestro/TESTS.md`.
+Flows need a reachable backend (`API_URL`) and a real emulator; CI (`.github/workflows/maestro.yml`) runs them against the **release** APK with `APP_ID=com.vonage.android` and pre-grants camera/mic/Bluetooth/notification permissions with `adb shell pm grant`. Flows target Compose `testTag`s exposed as resource ids (`testTagsAsResourceId`), kebab-case ids shared with iOS; `*.yaml.disabled` flows are skipped. Flow list: `.maestro/TESTS.md`.
 
 ## Output handling
 

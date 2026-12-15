@@ -20,6 +20,7 @@ A key is "wired" only when every hop below exists. The generator is permissive i
 ## Checklist (all kinds)
 
 1. **`app-config.json`** — add the key inside the group it belongs to (`videoSettings`, `audioSettings`, `authSettings`, `waitingRoomSettings`, `meetingRoomSettings`). Keys are camelCase; booleans named `allowX` / `showX` by convention. Keep the file valid for iOS/React: a key Android doesn't implement is acceptable (see `bypassWaitingRoom`) but a key missing from the shared schema is not — see C above.
+   - Also add the key and its default to `build-tools/gradle-config-plugin/src/main/resources/android-config-defaults.json`. The generator fills in any key the shared file omits from there (with a build warning) and fails on a type mismatch, so the `AppConfig` constant always exists. Keep that default equal to the `getProperty(..., default)` fallback in `app/build.gradle.kts`.
    - A **new top-level group** is silently ignored (the file is shared with iOS/React, so unknown groups are allowed). To make Android read it, extend `SETTINGS_GROUPS` (object) or `SCALAR_KEYS` (single value) in `build-tools/gradle-config-plugin/src/main/kotlin/com/vonage/gradle/ConfigPropertiesGenerator.kt`. `GenerateConfigTask` iterates the same lists, so one edit covers both outputs.
 2. **Regenerate** — `./gradlew generateVonageConfig`. Confirm the two outputs:
    - `gradle/generated-config.properties` has `vonage.<prefix>.<snake_case_key>=…` (prefixes: `vonage.video`, `vonage.audio`, `vonage.auth`, `vonage.waitingRoom`, `vonage.meetingRoom`).

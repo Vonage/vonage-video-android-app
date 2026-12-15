@@ -18,6 +18,10 @@ dependencies {
     implementation(libs.gson)
     implementation(libs.kotlinpoet)
     implementation(libs.binary.compatibility.validator)
+
+    testImplementation(libs.junit)
+    testRuntimeOnly(libs.junit.jupiter.engine)
+    testRuntimeOnly(libs.junit.platform.launcher)
 }
 
 gradlePlugin {

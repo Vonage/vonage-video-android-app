@@ -24,13 +24,13 @@ The app needs to know the URL of your deployed backend. There are three ways to 
 **Option 1 — `local.properties`** (recommended for local development):
 
 ```properties
-BASE_API_URL=https://your-backend-url.com
+API_URL=https://your-backend-url.com
 ```
 
 **Option 2 — Environment variable** (recommended for CI/CD):
 
 ```bash
-export BASE_API_URL=https://your-backend-url.com
+export API_URL=https://your-backend-url.com
 ```
 
 **Option 3 — Edit `app-config.json`** directly, replacing the placeholder with your URL.

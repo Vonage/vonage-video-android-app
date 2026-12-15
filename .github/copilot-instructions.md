@@ -19,7 +19,7 @@ Use this file as the default guidance for this repository. For deeper context, s
 
 ## Runtime Integration Touchpoints
 - Session bootstrap path: `SessionApi.getSession()` (v2 `createSession` + `joinSession`, `vonage-vera-api-client`) -> `MeetingRoomViewModel.connect(...)` -> `VonageVideoClient.initializeSession(...)`. Archiving/captions calls use the `sessionKey` from `SessionKeyHolder`.
-- `BuildConfig.BASE_API_URL` affects networking, deep links, and share links (`NetworkModule.kt`, `AppNavHost.kt`, `util/navigateToShare.kt`).
+- `BuildConfig.API_URL` affects networking, deep links, and share links (`NetworkModule.kt`, `AppNavHost.kt`, `util/navigateToShare.kt`).
 - DI is Hilt-based; plugin points (chat/reactions) are injected into core client in `SdkModule.provideVonageVideoClient(...)`.
 
 ## Workflow Commands

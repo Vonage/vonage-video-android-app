@@ -54,7 +54,7 @@ fun MeetingRoomScreenRoute(
     }
     val prebuilt = remember(roomName, initialPublisherSettings, config) {
         MeetingRoomBuilder(
-            baseUrl = BuildConfig.BASE_API_URL,
+            baseUrl = BuildConfig.API_URL,
             roomName = roomName,
         )
             .enabledFeatures(configuredMeetingRoomFeatures(config))

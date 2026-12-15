@@ -26,7 +26,7 @@
 - Generated runtime constants: `AppConfig` under `com.vonage.android.config` (written to `app/build/generated/source/jsonConfig/`).
 - `generateVonageConfig` is a hard dependency of all Kotlin and KSP compile tasks in `app/build.gradle.kts`; config changes must be regenerated before builds.
 - Theme is generated from `theme.json` by `com.vonage.theme-generator` into `vonage-video-ui-compose/src/main/java/com/vonage/android/compose/theme/`. Do not edit generated theme files directly.
-- `BASE_API_URL` can be set three ways (evaluated in order): `local.properties` key `BASE_API_URL`, environment variable `BASE_API_URL`, or replacing the placeholder directly in `app-config.json`. Emulator local backend: use `10.0.2.2`.
+- `API_URL` can be set three ways (evaluated in order): `local.properties` key `API_URL`, environment variable `API_URL`, or replacing the placeholder directly in `app-config.json`. Emulator local backend: use `10.0.2.2`.
 
 ## Feature Toggle Pattern
 
@@ -40,7 +40,7 @@
 
 - Session bootstrap path: `SessionApi.getSession()` (v2 tRPC `createSession` + `joinSession`, `{result:{data}}` envelope, in `vonage-vera-api-client`, `com.vonage.android.vera.api.session`) → `MeetingRoomViewModel.connect(...)` → `VonageVideoClient.initializeSession(...)`.
 - The v2 `sessionKey` JWT scopes archiving and captions calls. The SDK writes it to `SessionKeyHolder` (shared with the app via `MeetingRoomBuilder.sessionKeyHolder(...)` and Hilt) so the goodbye screen can list recordings. Treat it as a secret: never log it or put it in nav args.
-- `BASE_API_URL` propagates to three locations: API client base URL (`NetworkModule.kt`), deep links (`AppNavHost.kt`), and sharing links (`util/navigateToShare.kt`).
+- `API_URL` propagates to three locations: API client base URL (`NetworkModule.kt`), deep links (`AppNavHost.kt`), and sharing links (`util/navigateToShare.kt`).
 - Hilt DI is used in `app/`. `vonage-meeting-room` uses a **manual** `MeetingRoomContainer` — do not introduce Hilt into that module.
 - Feature signal plugins (chat, reactions) are injected into `VonageVideoClient` via `SdkModule.provideVonageVideoClient(...)` in `app/`.
 - Backend authentication (optional, Okta): `OktaAuthTokenProvider` on the app's `VeraApiClient` and `MeetingRoomBuilder.authTokenProvider(...)` for the meeting-room's own client both attach `Authorization: Bearer` only when a token exists — no token never blocks a request. Okta credentials come from `local.properties`/env (`OKTA_*` keys), not from `app-config.json`.
@@ -140,7 +140,7 @@ CYCLES=5 ./tools/profiling/memory-cycles.sh   # see tools/profiling/README.md
 - Kotlin + Java 17 throughout (`sourceCompatibility`/`targetCompatibility` = `VERSION_17`).
 - Compose lint is strict via detekt compose rules plugin (`build-tools/detekt/detekt.yml`). Run `./gradlew detekt` before pushing (the pre-push hook does this automatically once `installGitHooks` is run).
 - Branch from `develop`, not `main`; PRs target `develop`. Branch naming: `TICKETNUMBER-SHORTDESCRIPTION` (no developer name).
-- Do not hardcode backend endpoints; use `BuildConfig.BASE_API_URL` or generated `AppConfig`.
+- Do not hardcode backend endpoints; use `BuildConfig.API_URL` or generated `AppConfig`.
 - Do not add feature flags ad-hoc in `app/` when a feature module boundary already exists.
 - SDK version is in `gradle/libs.versions.toml` (`opentokAndroidSdk`); do not pin it elsewhere. When bumping it, also update the version stated in `README.md` (Platforms & Requirements) and `docs/CONFIGURATION.md` (Updating the Vonage Video SDK Version).
 - Kover coverage excludes `vonage-video-ui-compose`, `vonage-video-sdk`, and `vonage-config-idea-plugin` (see root `build.gradle.kts`).
