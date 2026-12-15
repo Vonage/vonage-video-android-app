@@ -5,10 +5,6 @@ import android.os.Build
 import com.vonage.android.chat.ChatFeature
 import com.vonage.android.screensharing.VonageScreenSharing
 
-/**
- * Without these channels the screen-sharing `startForeground` crashes the host and chat
- * notifications are dropped. Uses the features' own channel IDs; safe to call repeatedly.
- */
 internal fun createFeatureNotificationChannels(
     manager: NotificationManager,
     chatFeature: ChatFeature,
