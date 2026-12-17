@@ -106,7 +106,6 @@ internal class MeetingRoomViewModel(
                 publishAudio = prebuilt.publisherSettings.publishAudio,
                 publishVideo = prebuilt.publisherSettings.publishVideo,
                 initialVideoEffect = prebuilt.publisherSettings.initialVideoEffect,
-                cameraIndex = 1, // default to front camera
                 publishCaptions = container.vonageCaptions.isCapable,
                 senderStatsTrack = container.callSettingsHolder.senderStatsEnabled.value,
                 opusDtxEnabled = container.callSettingsHolder.opusDtxEnabled.value,

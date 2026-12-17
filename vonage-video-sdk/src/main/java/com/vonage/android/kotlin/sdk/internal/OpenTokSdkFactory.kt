@@ -88,7 +88,7 @@ internal class OpenTokSdkFactory(
                     context = context,
                     resolution = resolution,
                     frameRate = frameRate,
-                    initialCameraIndex = config.cameraIndex,
+                    initialFacing = config.cameraFacing,
                 ),
             )
             .allowAudioCaptureWhileMuted(config.allowAudioCaptureWhileMuted)

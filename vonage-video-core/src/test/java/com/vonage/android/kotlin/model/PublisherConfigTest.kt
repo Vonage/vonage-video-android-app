@@ -14,7 +14,7 @@ class PublisherConfigTest {
             publishVideo = true,
             publishAudio = false,
             initialVideoEffect = VideoEffect.BlurHigh,
-            cameraIndex = 1,
+            camera = CameraType.FRONT,
             senderStatsTrack = true,
         )
 
@@ -22,7 +22,7 @@ class PublisherConfigTest {
         assertTrue(config.publishVideo)
         assertFalse(config.publishAudio)
         assertEquals(VideoEffect.BlurHigh, config.initialVideoEffect)
-        assertEquals(1, config.cameraIndex)
+        assertEquals(CameraType.FRONT, config.camera)
         assertTrue(config.senderStatsTrack)
     }
 
@@ -33,14 +33,13 @@ class PublisherConfigTest {
             publishVideo = false,
             publishAudio = true,
             initialVideoEffect = VideoEffect.None,
-            cameraIndex = 0,
         )
 
         assertEquals("Jane Smith", config.name)
         assertFalse(config.publishVideo)
         assertTrue(config.publishAudio)
         assertEquals(VideoEffect.None, config.initialVideoEffect)
-        assertEquals(0, config.cameraIndex)
+        assertEquals(CameraType.FRONT, config.camera)
         assertFalse(config.senderStatsTrack)
     }
 
@@ -51,7 +50,7 @@ class PublisherConfigTest {
             publishVideo = true,
             publishAudio = true,
             initialVideoEffect = VideoEffect.BlurLow,
-            cameraIndex = 1,
+            camera = CameraType.FRONT,
             senderStatsTrack = true,
         )
 
@@ -61,7 +60,7 @@ class PublisherConfigTest {
         assertFalse(copy.publishVideo)
         assertTrue(copy.publishAudio)
         assertEquals(VideoEffect.BlurLow, copy.initialVideoEffect)
-        assertEquals(1, copy.cameraIndex)
+        assertEquals(CameraType.FRONT, copy.camera)
         assertTrue(copy.senderStatsTrack)
     }
 
@@ -72,7 +71,7 @@ class PublisherConfigTest {
             publishVideo = true,
             publishAudio = true,
             initialVideoEffect = VideoEffect.BlurLow,
-            cameraIndex = 1,
+            camera = CameraType.FRONT,
             senderStatsTrack = false,
         )
 
@@ -89,7 +88,7 @@ class PublisherConfigTest {
             publishVideo = true,
             publishAudio = false,
             initialVideoEffect = VideoEffect.BlurHigh,
-            cameraIndex = 0,
+            camera = CameraType.BACK,
             senderStatsTrack = true,
         )
 
@@ -98,7 +97,7 @@ class PublisherConfigTest {
             publishVideo = true,
             publishAudio = false,
             initialVideoEffect = VideoEffect.BlurHigh,
-            cameraIndex = 0,
+            camera = CameraType.BACK,
             senderStatsTrack = true,
         )
 
@@ -117,7 +116,7 @@ class PublisherConfigTest {
             publishVideo = true,
             publishAudio = true,
             initialVideoEffect = VideoEffect.None,
-            cameraIndex = 1,
+            camera = CameraType.FRONT,
             videoBitrateConfig = bitrateConfig,
         )
 
@@ -132,7 +131,7 @@ class PublisherConfigTest {
             publishVideo = true,
             publishAudio = true,
             initialVideoEffect = VideoEffect.None,
-            cameraIndex = 1,
+            camera = CameraType.FRONT,
         )
 
         assertEquals(VideoBitratePreset.DEFAULT, config.videoBitrateConfig.preset)
