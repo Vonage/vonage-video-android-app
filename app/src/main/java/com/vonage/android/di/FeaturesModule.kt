@@ -66,8 +66,10 @@ object FeaturesModule {
         CaptionsModule.provideVonageCaptions(apiClient)
 
     @Provides
-    fun provideChatFeature(): ChatFeature =
-        ChatModule.provideChatFeature()
+    fun provideChatFeature(
+        @ApplicationContext context: Context,
+    ): ChatFeature =
+        ChatModule.provideChatFeature(context)
 
     @Provides
     fun provideChatSignalPlugin(

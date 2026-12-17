@@ -5,7 +5,8 @@ import com.vonage.android.kotlin.signal.ChatSignalPlugin
 
 object ChatModule {
 
-    fun provideChatFeature(): ChatFeature =
+    @Suppress("UnusedParameter")
+    fun provideChatFeature(context: Context): ChatFeature =
         DisabledChatFeature()
 
     @Suppress("UnusedParameter")
