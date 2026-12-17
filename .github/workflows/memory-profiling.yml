@@ -21,13 +21,19 @@ on:
     paths:
       - 'tools/profiling/**'
       - '.github/workflows/memory-profiling.yml'
+      - '.github/actions/local-auth-backend/**'
+      - 'scripts/local-auth-backend.sh'
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 env:
-  API_URL: ${{ secrets.BASE_API_URL }}
+  # The app talks to a local VERA backend with authentication enabled (local-auth-backend step).
+  API_URL: http://10.0.2.2:3345
+  OKTA_ISSUER_URL: ${{ secrets.OKTA_ISSUER_URL }}
+  OKTA_CLIENT_ID: ${{ secrets.OKTA_CLIENT_ID }}
+  OKTA_SIGN_IN_REDIRECT_URI: ${{ secrets.OKTA_SIGN_IN_REDIRECT_URI }}
 
 jobs:
   memory-cycles:
@@ -69,9 +75,20 @@ jobs:
           curl -Ls "https://get.maestro.mobile.dev" | bash
           echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
 
+      - name: Start local VERA backend with authentication
+        id: backend
+        uses: ./.github/actions/local-auth-backend
+        with:
+          vonage-app-id: ${{ secrets.VONAGE_APP_ID }}
+          vonage-private-key: ${{ secrets.VONAGE_PRIVATE_KEY }}
+
       - name: Build debug APK
         run: |
+          # The injected access token is only used by builds with the okta flavor enabled.
+          jq '.authSettings.allowAuthentication = true' app-config.json > "$RUNNER_TEMP/app-config.json"
+          cp "$RUNNER_TEMP/app-config.json" app-config.json
           ./gradlew generateVonageConfig
+          grep -q '^vonage\.auth\.allow_authentication=true' gradle/generated-config.properties
           ./gradlew :app:assembleDebug --stacktrace
 
       - name: AVD cache
@@ -90,6 +107,7 @@ jobs:
           ROOM_NAME: profiling-${{ github.run_id }}
           CYCLES: ${{ inputs.cycles || '5' }}
           OUT: build/profiling
+          E2E_ACCESS_TOKEN: ${{ steps.backend.outputs.access-token }}
         with:
           api-level: 34
           target: default
@@ -114,6 +132,7 @@ jobs:
           name: memory-profiling
           path: |
             build/profiling/
+            ${{ runner.temp }}/local-auth-backend/*.log
             !build/profiling/bin/
             !build/profiling/venv/
           retention-days: 14

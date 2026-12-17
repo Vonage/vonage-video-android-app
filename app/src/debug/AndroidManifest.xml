@@ -6,7 +6,7 @@
         android:name=".DebugMainApplication"
         android:icon="@mipmap/ic_launcher"
         android:supportsRtl="true"
-        android:usesCleartextTraffic="false"
+        android:usesCleartextTraffic="${usesCleartextTraffic}"
         tools:replace="android:name">
     </application>
 </manifest>

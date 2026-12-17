@@ -62,8 +62,11 @@ android {
         // Set up base API URL
         val baseApiUrl = configProps.getProperty("vonage.baseApiUrl", "")
         buildConfigField("String", "API_URL", "\"$baseApiUrl\"")
-        // App Link filters match on the bare authority, so strip the scheme and any path.
-        manifestPlaceholders["hostName"] = baseApiUrl.substringAfter("://").substringBefore("/")
+        // App Link filters match on the bare host, so strip the scheme, any path and any port.
+        manifestPlaceholders["hostName"] = baseApiUrl.substringAfter("://").substringBefore("/").substringBefore(":")
+        // Cleartext is only allowed when the backend itself is plain HTTP, e.g. the local backend the
+        // CI E2E jobs run on http://10.0.2.2 (scripts/local-auth-backend.sh). An https URL keeps it off.
+        manifestPlaceholders["usesCleartextTraffic"] = baseApiUrl.startsWith("http://").toString()
 
         // Default capture resolution: the SDK only offers fixed presets. Other values fall back to
         // 640x480 at runtime (Config.parseCaptureResolution), matching iOS.

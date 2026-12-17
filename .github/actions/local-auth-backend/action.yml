@@ -1,0 +1,68 @@
+name: 'Local VERA backend with authentication'
+description: >-
+  Runs the VERA backend from Vonage/vonage-video-react-app with AUTH_ENABLED=true against its
+  local-oidc provider, checks that it enforces authentication, and returns an access token it
+  accepts. The emulator reaches it on the api-url output. See scripts/local-auth-backend.sh.
+inputs:
+  vonage-app-id:
+    description: 'Vonage application the backend creates video sessions with'
+    required: true
+  vonage-private-key:
+    description: 'Private key of that Vonage application'
+    required: true
+  ref:
+    description: 'vonage-video-react-app commit to run. Pinned so backend changes reach CI on purpose.'
+    required: false
+    default: '70b5d41eb2b85fc47b7d0f9337bd8f325ce0a9e7'
+outputs:
+  api-url:
+    description: 'Backend URL as seen from the Android emulator'
+    value: 'http://10.0.2.2:3345'
+  access-token:
+    description: 'local-oidc access token (masked), valid for 4 hours'
+    value: ${{ steps.token.outputs.access-token }}
+runs:
+  using: 'composite'
+  steps:
+    - name: Checkout VERA backend
+      uses: actions/checkout@v4
+      with:
+        repository: Vonage/vonage-video-react-app
+        ref: ${{ inputs.ref }}
+        path: .vera-backend
+        persist-credentials: false
+
+    - name: Setup pnpm
+      uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6
+      with:
+        version: 12.11.2
+
+    - name: Setup node
+      uses: actions/setup-node@v4
+      with:
+        node-version-file: .vera-backend/.nvmrc
+        cache: pnpm
+        cache-dependency-path: .vera-backend/pnpm-lock.yaml
+
+    - name: Install VERA backend dependencies
+      shell: bash
+      working-directory: .vera-backend
+      run: pnpm install --ignore-scripts --frozen-lockfile
+
+    - name: Start VERA backend and local-oidc
+      shell: bash
+      env:
+        VERA_DIR: ${{ github.workspace }}/.vera-backend
+        VONAGE_APP_ID: ${{ inputs.vonage-app-id }}
+        VONAGE_PRIVATE_KEY: ${{ inputs.vonage-private-key }}
+      run: |
+        ./scripts/local-auth-backend.sh start
+        ./scripts/local-auth-backend.sh check
+
+    - name: Get access token
+      id: token
+      shell: bash
+      run: |
+        token="$(./scripts/local-auth-backend.sh token)"
+        echo "::add-mask::$token"
+        echo "access-token=$token" >> "$GITHUB_OUTPUT"

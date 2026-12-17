@@ -32,8 +32,14 @@ for permission in CAMERA RECORD_AUDIO BLUETOOTH_CONNECT POST_NOTIFICATIONS; do
 done
 
 # Start MainActivity explicitly: debug builds also have a LeakCanary launcher activity.
+# With E2E_ACCESS_TOKEN set, the app starts signed in with it, for backends that require sign-in
+# (needs a build with authSettings.allowAuthentication = true, see docs/AUTHENTICATION.md).
+launch_extras=()
+if [[ -n "${E2E_ACCESS_TOKEN:-}" ]]; then
+  launch_extras=(--es e2eAccessToken "$E2E_ACCESS_TOKEN")
+fi
 adb shell am force-stop "$APP_ID"
-adb shell am start -W -n "$APP_ID/com.vonage.android.MainActivity" > /dev/null
+adb shell am start -W -n "$APP_ID/com.vonage.android.MainActivity" ${launch_extras[@]+"${launch_extras[@]}"} > /dev/null
 sleep 5
 
 sed "s/APP_ID/$APP_ID/" "$HERE/memory_counters.pftxt" > "$OUT/memory_counters.pftxt"

@@ -195,10 +195,44 @@ The contract in `src/main` is provider-agnostic (`VonageOktaAuth`, `AuthState`, 
 
 The Maestro flow `.maestro/flows/auth-required-create-join-room.yaml` covers the signed-out Create / Join case and runs with the rest of the suite. It launches the app with the `e2eForceAuthRequired` argument, which makes `E2eForceUnauthorizedInterceptor` answer signed-out `POST v2/createSession` requests with a local `401` — so the flow passes whether or not the backend middleware is active, and the other flows (launched without the argument) keep hitting the real backend.
 
-The Maestro CI workflow always builds with `allowAuthentication: true` (it overrides the committed default before generating the config), so this flow runs on every E2E run. The other flows are unaffected: the backend does not enforce authentication for them, and they are launched without the argument. Locally, enable the flag before running this flow.
+The Maestro CI workflow always builds with `allowAuthentication: true` (it overrides the committed default before generating the config), so this flow runs on every E2E run. Locally, enable the flag before running this flow.
 
 `.maestro/flows/auth-login-logout.yaml` covers sign-in and sign-out from the top-bar button. It passes `e2eFakeSignIn`, which swaps the Okta browser step for `FakeBrowserSignInProvider` (instant success as "E2E Test User", token kept in memory), so they need no Okta tenant, credentials or App Link verification. The Okta hosted page and the redirect back to the app are therefore not covered by E2E tests.
 
 > These launch-argument hooks are only honoured when `BuildConfig.E2E_HOOKS_ENABLED` is set: always in debug builds, and in release only when built with `-Pvonage.e2eHooks=true` (the Maestro CI build). Store release builds ignore them.
 
 Compose test tags on the auth UI (`auth-button`, `auth-sign-in-screen`, `auth-sign-in-provider-okta`, `auth-account-menu`, `auth-sign-out-button`, …) are aligned with the iOS accessibility identifiers so Maestro E2E flows can be shared across platforms.
+
+### CI against a backend that requires sign-in
+
+CI has no user to sign in with Okta, so the Maestro (`maestro.yml`) and memory-profiling (`memory-profiling.yml`) jobs don't use the deployed backend. Each job runs its own VERA backend with `AUTH_ENABLED=true` on the runner, against `local-oidc`, the test OIDC provider from [vonage-video-react-app](https://github.com/Vonage/vonage-video-react-app) (the web repo's `auth-e2e` job does the same):
+
+```
+GitHub runner
+ |- local-oidc     :3346   issues and introspects test tokens
+ |- VERA backend   :3345   AUTH_ENABLED=true, real Vonage Video sessions
+ '- Android emulator
+       '- app built with API_URL=http://10.0.2.2:3345 and allowAuthentication: true,
+          launched with e2eAccessToken=<local-oidc token>
+```
+
+- [`.github/actions/local-auth-backend`](../.github/actions/local-auth-backend/action.yml) checks out the backend at a pinned commit (`ref` input; bump it to pick up backend changes), installs it, starts both servers and outputs `api-url` and a masked `access-token`.
+- [`scripts/local-auth-backend.sh`](../scripts/local-auth-backend.sh) does the work: `start`, `token` (authorization code + PKCE against `local-oidc`), `check` (`401` without a token, `200` with one, before any test runs) and `stop`. The secrets that sign session keys and cookies are generated per run.
+- Room flows pass the token as `e2eAccessToken: ${E2E_ACCESS_TOKEN || ""}`, so they start signed in. The two auth flows above don't: they need a signed-out start. `tools/profiling/memory-cycles.sh` passes `E2E_ACCESS_TOKEN` with `am start`.
+- The backend needs a Vonage application to create sessions: repository secrets `VONAGE_APP_ID` and `VONAGE_PRIVATE_KEY`.
+- `android:usesCleartextTraffic` follows the `API_URL` scheme: `true` only for an `http://` URL like this one, `false` for `https://`.
+
+The trade-off: these jobs no longer exercise the deployed dev backend. Backend logs are uploaded as artifacts when a job fails.
+
+To run the same setup locally against an emulator (needs node 22 and pnpm):
+
+```bash
+git clone git@github.com:Vonage/vonage-video-react-app.git ../vonage-video-react-app
+(cd ../vonage-video-react-app && pnpm install --ignore-scripts --frozen-lockfile)
+export VERA_DIR=../vonage-video-react-app VONAGE_APP_ID=... VONAGE_PRIVATE_KEY="$(cat private.key)"
+scripts/local-auth-backend.sh start && scripts/local-auth-backend.sh check
+# Build with API_URL=http://10.0.2.2:3345 and authSettings.allowAuthentication = true, install, then:
+maestro test --env APP_ID=com.vonage.android.debug --env ROOM_NAME=my-room \
+  --env E2E_ACCESS_TOKEN="$(scripts/local-auth-backend.sh token)" .maestro/flows
+scripts/local-auth-backend.sh stop
+```
