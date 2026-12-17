@@ -179,6 +179,7 @@ class WaitingRoomViewModel @AssistedInject constructor(
                 val effect = publisher.videoEffect.value
                 val publishAudio = publisher.isMicEnabled.value
                 val publishVideo = publisher.isCameraEnabled.value
+                val camera = publisher.camera.value
                 callSettingsHolder.updatePublisherPreferences(
                     PublisherPreferences(
                         publishAudio = publishAudio,
@@ -192,7 +193,7 @@ class WaitingRoomViewModel @AssistedInject constructor(
                         publishVideo = publishVideo,
                         publishAudio = publishAudio,
                         initialVideoEffect = effect,
-                        camera = publisher.camera.value,
+                        camera = camera,
                         senderStatsTrack = callSettingsHolder.senderStatsEnabled.value,
                         preferredVideoCodecOrder = callSettingsHolder.preferredVideoCodecOrder.value,
                         audioBitrate = callSettingsHolder.audioBitrate.value,
@@ -206,6 +207,7 @@ class WaitingRoomViewModel @AssistedInject constructor(
                     publishAudio = publishAudio,
                     publishVideo = publishVideo,
                     initialVideoEffect = effect,
+                    camera = camera,
                 )
             } ?: PublisherSettings(username = sanitizedUserName)
             _uiState.update { uiState ->

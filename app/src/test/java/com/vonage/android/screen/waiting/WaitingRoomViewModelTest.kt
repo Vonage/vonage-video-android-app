@@ -242,6 +242,7 @@ class WaitingRoomViewModelTest {
                     publishAudio = false,
                     publishVideo = true,
                     initialVideoEffect = VideoEffect.None,
+                    camera = CameraType.BACK,
                 ),
                 state.joinSettings,
             )
