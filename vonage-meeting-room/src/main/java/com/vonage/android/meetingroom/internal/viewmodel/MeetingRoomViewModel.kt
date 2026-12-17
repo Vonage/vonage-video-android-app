@@ -30,6 +30,7 @@ import com.vonage.android.meetingroom.internal.service.MeetingRoomForegroundServ
 import com.vonage.android.screensharing.ScreenSharingState
 import com.vonage.android.settings.PublisherPreferences
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -76,6 +77,8 @@ internal class MeetingRoomViewModel(
     )
 
     private var call: CallFacade? = null
+
+    private var sessionJob: Job? = null
     private val callEnded = AtomicBoolean(false)
 
     /** Archive types the local user asked to start whose started event has not arrived yet. */
@@ -98,7 +101,34 @@ internal class MeetingRoomViewModel(
 
     fun setup(context: Context) {
         container.activityContextHolder.setActivityContext(context)
+        // Main-thread only, so the job reference is set before any second call can read it.
+        if (sessionJob != null || callEnded.get()) return
 
+        viewModelScope.launch { refreshBackgrounds() }
+
+        if (prebuilt.foregroundServiceEnabled) {
+            container.foregroundServiceHandler.actions
+                .onEach { callAction ->
+                    when (callAction) {
+                        CallAction.HangUp -> _uiState.update { state -> state.copy(isEndCall = true) }
+                        else -> {}
+                    }
+                }
+                .launchIn(viewModelScope)
+        }
+
+        container.audioDevicesHandler.start()
+        startSession()
+    }
+
+    fun retry() {
+        if (sessionJob == null || callEnded.get() || !_uiState.value.isError) return
+        releaseSession()
+        _uiState.update { state -> state.copy(call = null, isLoading = true, isError = false, errorMessage = null) }
+        startSession()
+    }
+
+    private fun startSession() {
         // Apply initial publisher settings from PublisherSettings
         container.videoClient.configurePublisher(
             PublisherConfig(
@@ -120,9 +150,7 @@ internal class MeetingRoomViewModel(
             ),
         )
 
-        viewModelScope.launch { refreshBackgrounds() }
-
-        viewModelScope.launch {
+        sessionJob = viewModelScope.launch {
             _uiState.update { state ->
                 state.copy(
                     isLoading = true,
@@ -147,19 +175,18 @@ internal class MeetingRoomViewModel(
                     }
                 }
         }
+    }
 
-        if (prebuilt.foregroundServiceEnabled) {
-            container.foregroundServiceHandler.actions
-                .onEach { callAction ->
-                    when (callAction) {
-                        CallAction.HangUp -> _uiState.update { state -> state.copy(isEndCall = true) }
-                        else -> {}
-                    }
-                }
-                .launchIn(viewModelScope)
+    private fun releaseSession() {
+        // Cancel first so the old session's events can no longer touch the UI state.
+        sessionJob?.cancel()
+        sessionJob = null
+        call?.let { previousCall ->
+            call = null
+            container.vonageScreenSharing.stopSharingScreen()
+            container.callSettingsHolder.clearCall()
+            previousCall.endSession()
         }
-
-        container.audioDevicesHandler.start()
     }
 
     /** Bridges the internal [MeetingRoomUiState] to the public [MeetingRoomCallState]. */
@@ -181,11 +208,11 @@ internal class MeetingRoomViewModel(
             .launchIn(viewModelScope)
     }
 
-    private fun connect(
+    private fun CoroutineScope.connect(
         sessionInfo: SessionInfo,
         roomName: String,
     ) {
-        viewModelScope.launch {
+        launch {
             // The user may have left while the session was being fetched: never connect or
             // publish this session's key, it could overwrite the key of a newer meeting room.
             if (callEnded.get()) return@launch
@@ -296,6 +323,7 @@ internal class MeetingRoomViewModel(
 
     fun endCall() {
         if (!callEnded.compareAndSet(false, true)) return
+        sessionJob?.cancel()
         if (prebuilt.foregroundServiceEnabled) {
             container.foregroundServiceHandler.stopForegroundService()
         }
@@ -387,8 +415,8 @@ internal class MeetingRoomViewModel(
      * that disappears has stopped. Recording and transcription are tracked independently, so
      * stopping one never resets the other.
      */
-    private fun listenRemoteArchiving() {
-        viewModelScope.launch {
+    private fun CoroutineScope.listenRemoteArchiving() {
+        launch {
             call?.let {
                 var previous = emptyMap<ArchiveType, ArchiveId>()
                 container.vonageArchiving.bind(it)

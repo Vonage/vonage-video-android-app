@@ -122,7 +122,7 @@ private fun MeetingRoomContentInner(
                 }
             },
             onShare = { prebuilt.onAction(MeetingRoomSDKAction.ShareRoom(prebuilt.roomName)) },
-            onRetry = { viewModel.setup(context) },
+            onRetry = viewModel::retry,
             onBack = {
                 viewModel.endCall()
                 prebuilt.onAction(MeetingRoomSDKAction.GoBack(prebuilt.roomName))

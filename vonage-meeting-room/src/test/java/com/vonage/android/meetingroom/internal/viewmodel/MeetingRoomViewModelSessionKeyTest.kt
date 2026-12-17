@@ -158,7 +158,7 @@ class MeetingRoomViewModelSessionKeyTest {
         coEvery { sessionApi.getSession(ROOM_NAME) } returns Result.success(SESSION_INFO)
         every { videoClient.initializeSession(any(), any(), any()) } returns mockCall()
 
-        sut.setup(context)
+        sut.retry()
         testScheduler.advanceUntilIdle()
 
         assertFalse(sut.uiState.value.isError)
