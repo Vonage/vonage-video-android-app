@@ -83,7 +83,6 @@ class VonageVideoClient(
     fun initializeSession(apiKey: String, sessionId: String, token: String): CallFacade {
         vonageLogger.d(TAG, "apiKey: $apiKey")
         vonageLogger.d(TAG, "sessionId: $sessionId")
-        vonageLogger.d(TAG, "token: $token")
 
         val vonageSession = sdkFactory.createSession(context, apiKey, sessionId)
         session = vonageSession
