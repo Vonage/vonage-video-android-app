@@ -53,6 +53,8 @@ dependencies {
     // Okta mobile SDK is only pulled in when the enabled flavor is compiled, so
     // a disabled build ships without any Okta code.
     enabledImplementation(platform(libs.okta.bom))
+    // Okta's bom still pins a ktor version with known CVEs.
+    enabledImplementation(platform(libs.ktor.bom))
     enabledImplementation(libs.okta.auth.foundation)
     enabledImplementation(libs.okta.oauth2)
     enabledImplementation(libs.okta.web.authentication.ui)
