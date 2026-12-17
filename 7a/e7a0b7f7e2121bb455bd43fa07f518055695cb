@@ -1,0 +1,33 @@
+gradle/libs.versions.toml
+  s_19c950d76361b0::t_9572217959fd57 100
+  s_19c950d76361b0::t_1176bd5d745dd8 116
+  s_19c950d76361b0::t_c834b5691426ec 24
+  s_19c950d76361b0::t_ca343a62c0179b 35
+app/build.gradle.kts
+  s_19c950d76361b0::t_7e40e7d66ef744 319-323
+vonage-feature-okta/build.gradle.kts
+  s_19c950d76361b0::t_cff232e3569bf4 56-57
+.github/workflows/check-release.yml
+  s_19c950d76361b0::t_23d9b10339e3e5 3-5,22-25,32-33,39,41,45,51,58
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7ae7a0b7f7e2121bb455bd43fa07f518055695cb",
+  "prompts": {},
+  "humans": {
+    "h_25498f8d57a266": {
+      "author": "Manuel Vera <manuel.veranieto@vonage.com>"
+    }
+  },
+  "sessions": {
+    "s_19c950d76361b0": {
+      "agent_id": {
+        "tool": "kiro",
+        "id": "sess_643ae1bc-03ef-4517-950c-e6c2a801bbda",
+        "model": "auto"
+      },
+      "human_author": "Manuel Vera <manuel.veranieto@vonage.com>"
+    }
+  }
+}
