@@ -1,0 +1,49 @@
+.github/workflows/publish-play-store.yml
+  s_cd706c9ffc971b::t_cf8196cec350b5 66-67
+.github/workflows/check-release.yml
+  s_8e596603aa6542::t_0942f7051a7729 7
+app/build.gradle.kts
+  s_f9228a675fe545::t_2128d67d55cd13 53-54
+.github/ISSUE_TEMPLATE/1-bug-report.yml
+  s_a6013b6d4c75b9::t_9e6ecb26b7fba3 45
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.23",
+  "base_commit_sha": "6ce95505d0d64854f8cd83850ea5b5fe3c24c8d1",
+  "prompts": {},
+  "sessions": {
+    "s_8e596603aa6542": {
+      "agent_id": {
+        "tool": "mock_ai",
+        "id": "ai-thread-1797589795755444000",
+        "model": "unknown"
+      },
+      "human_author": "Ivan <210490533+VZaphod@users.noreply.github.com>"
+    },
+    "s_a6013b6d4c75b9": {
+      "agent_id": {
+        "tool": "mock_ai",
+        "id": "ai-thread-1797589796141208000",
+        "model": "unknown"
+      },
+      "human_author": "Ivan <210490533+VZaphod@users.noreply.github.com>"
+    },
+    "s_cd706c9ffc971b": {
+      "agent_id": {
+        "tool": "mock_ai",
+        "id": "ai-thread-1797589795503507000",
+        "model": "unknown"
+      },
+      "human_author": "Ivan <210490533+VZaphod@users.noreply.github.com>"
+    },
+    "s_f9228a675fe545": {
+      "agent_id": {
+        "tool": "mock_ai",
+        "id": "ai-thread-1797589795234029000",
+        "model": "unknown"
+      },
+      "human_author": "Ivan <210490533+VZaphod@users.noreply.github.com>"
+    }
+  }
+}
