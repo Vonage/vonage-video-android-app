@@ -22,7 +22,8 @@ concurrency:
 env:
   GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
   GITHUB_PR_NUM: ${{ github.event.pull_request.number }}
-  API_URL: ${{ secrets.BASE_API_URL }}
+  # The app talks to a local VERA backend with authentication enabled (local-auth-backend step).
+  API_URL: http://10.0.2.2:3345
   OKTA_ISSUER_URL: ${{ secrets.OKTA_ISSUER_URL }}
   OKTA_CLIENT_ID: ${{ secrets.OKTA_CLIENT_ID }}
   OKTA_SIGN_IN_REDIRECT_URI: ${{ secrets.OKTA_SIGN_IN_REDIRECT_URI }}
@@ -69,6 +70,13 @@ jobs:
         run: |
           curl -Ls "https://get.maestro.mobile.dev" | bash
           echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+
+      - name: Start local VERA backend with authentication
+        id: backend
+        uses: ./.github/actions/local-auth-backend
+        with:
+          vonage-app-id: ${{ secrets.VONAGE_APP_ID }}
+          vonage-private-key: ${{ secrets.VONAGE_PRIVATE_KEY }}
 
       - name: Enable Okta authentication
         run: |
@@ -144,6 +152,8 @@ jobs:
           ROOM_NAME: ${{ steps.room.outputs.name }}
           APP_ID: com.vonage.android
           APK_PATH: app/build/outputs/apk/release/app-release.apk
+          # Room flows start signed in with it (e2eAccessToken launch argument).
+          E2E_ACCESS_TOKEN: ${{ steps.backend.outputs.access-token }}
         with:
           api-level: 34
           target: default
@@ -165,7 +175,7 @@ jobs:
             adb shell pm grant "$APP_ID" android.permission.POST_NOTIFICATIONS 2>/dev/null
 
             maestro --version
-            maestro test --env APP_ID="$APP_ID" --env ROOM_NAME="$ROOM_NAME" .maestro/flows --format junit --output test-reports/maestro-junit.xml || { adb logcat -d -v time > test-reports/logcat.txt; exit 1; }
+            maestro test --env APP_ID="$APP_ID" --env ROOM_NAME="$ROOM_NAME" --env E2E_ACCESS_TOKEN="$E2E_ACCESS_TOKEN" .maestro/flows --format junit --output test-reports/maestro-junit.xml || { adb logcat -d -v time > test-reports/logcat.txt; exit 1; }
 
       - name: List Maestro test artifacts
         if: always()
@@ -216,6 +226,15 @@ jobs:
           path: test-reports/
           retention-days: 7
           if-no-files-found: warn
+
+      - name: Upload VERA backend logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: maestro-backend-logs-${{ github.run_number }}
+          path: ${{ runner.temp }}/local-auth-backend/*.log
+          retention-days: 7
+          if-no-files-found: ignore
 
   comment-pr:
     name: Update PR Comment

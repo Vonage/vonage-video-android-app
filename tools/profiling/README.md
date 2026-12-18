@@ -23,6 +23,10 @@ open build/profiling/report.md
 | `CYCLES` | `5` | Calls; after each one Goodbye is left alternately by Back and Re-enter |
 | `CALL_MS` | `20000` | Time spent in each call |
 | `OUT` | `build/profiling` | Output directory |
+| `E2E_ACCESS_TOKEN` | unset | Access token the app starts signed in with, for backends that require sign-in. Needs a build with `authSettings.allowAuthentication: true` |
+
+In CI the job runs against a local VERA backend with authentication enabled and passes a token
+from its test OIDC provider; see [CI against a backend that requires sign-in](../../docs/AUTHENTICATION.md#ci-against-a-backend-that-requires-sign-in).
 
 ## What it does
 

@@ -32,4 +32,4 @@ Passed with `launchApp: arguments:` and read by `E2eTestFlags`. They are honoure
 | `e2eForceAuthRequired` | Signed-out `POST v2/createSession` requests get a local `401` (simulates an auth-enforcing backend) |
 | `e2eExpiredSessionKey` | The `sessionKey` of a successful `POST v2/createSession` response is replaced with a JWT that expired an hour ago, so `v2/joinSession` is never called |
 | `e2eFakeSignIn` | "Sign in with Okta" succeeds instantly as "E2E Test User" without opening the browser (the Okta page and redirect are not exercised) |
-| `e2eAccessToken` | String extra: the app starts signed in with this Okta access token (set by `scripts/okta-token.sh inject`) |
+| `e2eAccessToken` | String extra: the app starts signed in with this access token. Room flows pass `${E2E_ACCESS_TOKEN \|\| ""}` (a `local-oidc` token in CI, see [docs/AUTHENTICATION.md](../docs/AUTHENTICATION.md#ci-against-a-backend-that-requires-sign-in)); `scripts/okta-token.sh inject` passes a real Okta token |
