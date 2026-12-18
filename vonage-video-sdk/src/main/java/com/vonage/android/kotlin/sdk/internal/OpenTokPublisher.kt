@@ -6,9 +6,11 @@ import com.opentok.android.OpentokError
 import com.opentok.android.Publisher
 import com.opentok.android.PublisherKit
 import com.opentok.android.Stream
+import com.opentok.android.VeraCameraCapturer
 import com.vonage.android.kotlin.sdk.VonageAudioLevelListener
 import com.vonage.android.kotlin.sdk.VonageBitratePreset
 import com.vonage.android.kotlin.sdk.VonageBlurLevel
+import com.vonage.android.kotlin.sdk.VonageCameraFacing
 import com.vonage.android.kotlin.sdk.VonageCameraListener
 import com.vonage.android.kotlin.sdk.VonageDegradationPref
 import com.vonage.android.kotlin.sdk.VonageMuteListener
@@ -183,8 +185,10 @@ internal class OpenTokPublisher(
             raw.setCameraListener(null); return
         }
         raw.setCameraListener(object : Publisher.CameraListener {
-            override fun onCameraChanged(p: Publisher, cameraIndex: Int) =
-                listener.onCameraChanged(cameraIndex)
+            override fun onCameraChanged(p: Publisher, cameraIndex: Int) {
+                val isFront = (p.capturer as? VeraCameraCapturer)?.isFrontCamera == true
+                listener.onCameraChanged(if (isFront) VonageCameraFacing.FRONT else VonageCameraFacing.BACK)
+            }
 
             override fun onCameraError(p: Publisher, error: OpentokError) =
                 listener.onCameraError(error.toVonage())

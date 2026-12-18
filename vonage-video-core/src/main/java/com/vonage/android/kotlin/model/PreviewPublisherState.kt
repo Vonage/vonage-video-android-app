@@ -3,6 +3,7 @@ package com.vonage.android.kotlin.model
 import android.view.View
 import androidx.compose.runtime.Stable
 import com.vonage.android.kotlin.sdk.VonageBlurLevel
+import com.vonage.android.kotlin.sdk.VonageCameraFacing
 import com.vonage.android.kotlin.sdk.VonageCameraListener
 import com.vonage.android.kotlin.sdk.VonageError
 import com.vonage.android.kotlin.sdk.VonagePublisher
@@ -22,12 +23,14 @@ import kotlinx.coroutines.flow.update
  *
  * @param vonagePublisher The wrapped Vonage Publisher instance for preview
  * @param initialVideoEffect The video effect to set on the publisher at creation time
+ * @param initialCamera The camera the publisher was created with
  */
 @Stable
 data class PreviewPublisherState(
     private val vonagePublisher: VonagePublisher,
     override val captureInfoLabel: String = "",
     private val initialVideoEffect: VideoEffect = VideoEffect.None,
+    private val initialCamera: CameraType = CameraType.FRONT,
 ) : PublisherParticipant {
 
     private val micVolumeListener by lazy { MicVolumeListener() }
@@ -54,7 +57,7 @@ data class PreviewPublisherState(
     private val _videoEffect: MutableStateFlow<VideoEffect> = MutableStateFlow(initialVideoEffect)
     override val videoEffect: StateFlow<VideoEffect> = _videoEffect
 
-    private val _camera: MutableStateFlow<CameraType> = MutableStateFlow(CameraType.FRONT)
+    private val _camera: MutableStateFlow<CameraType> = MutableStateFlow(initialCamera)
     override val camera: StateFlow<CameraType> = _camera
 
     private val _noiseSuppression: MutableStateFlow<NoiseSuppression> = MutableStateFlow(NoiseSuppression.DISABLED)
@@ -102,10 +105,8 @@ data class PreviewPublisherState(
      */
     suspend fun setup() {
         vonagePublisher.setCameraListener(object : VonageCameraListener {
-            override fun onCameraChanged(cameraIndex: Int) {
-                CameraType.fromInt(cameraIndex)?.let { cameraType ->
-                    _camera.update { cameraType }
-                }
+            override fun onCameraChanged(facing: VonageCameraFacing) {
+                _camera.update { facing.toCameraType() }
             }
             override fun onCameraError(error: VonageError) {
                 // No-op for now

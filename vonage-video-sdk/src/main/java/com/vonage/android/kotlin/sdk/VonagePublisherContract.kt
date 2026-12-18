@@ -59,7 +59,7 @@ fun interface VonageMuteListener {
 }
 
 interface VonageCameraListener {
-    fun onCameraChanged(cameraIndex: Int)
+    fun onCameraChanged(facing: VonageCameraFacing)
     fun onCameraError(error: VonageError)
 }
 

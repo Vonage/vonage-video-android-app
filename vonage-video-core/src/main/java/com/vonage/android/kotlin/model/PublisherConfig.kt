@@ -7,7 +7,7 @@ package com.vonage.android.kotlin.model
  * @property publishVideo Initial video enabled state
  * @property publishAudio Initial audio enabled state
  * @property initialVideoEffect Initial video effect (blur level or background image)
- * @property cameraIndex Initial camera (0 = back, 1 = front)
+ * @property camera Initial camera
  * @property publishCaptions Whether to publish audio for captions transcription. Should be true
  *   when the captions feature is compiled in (captionsEnabled flavor).
  */
@@ -16,7 +16,7 @@ data class PublisherConfig(
     val publishVideo: Boolean,
     val publishAudio: Boolean,
     val initialVideoEffect: VideoEffect = VideoEffect.None,
-    val cameraIndex: Int,
+    val camera: CameraType = CameraType.FRONT,
     val senderStatsTrack: Boolean = false,
     val opusDtxEnabled: Boolean = true,
     val publisherAudioFallback: Boolean = true,
