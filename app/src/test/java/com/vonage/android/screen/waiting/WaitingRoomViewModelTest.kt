@@ -17,9 +17,9 @@ import com.vonage.android.kotlin.model.PreviewPublisherState
 import com.vonage.android.kotlin.model.VideoBitrateConfig
 import com.vonage.android.kotlin.model.VideoEffect
 import com.vonage.android.meetingroom.api.PublisherSettings
-import com.vonage.android.screen.components.audio.AudioDevicesHandler
 import com.vonage.android.settings.CallSettingsHolder
 import com.vonage.android.settings.PublisherPreferences
+import com.vonage.audioselector.AudioDevicesHandler
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -242,6 +242,7 @@ class WaitingRoomViewModelTest {
                     publishAudio = false,
                     publishVideo = true,
                     initialVideoEffect = VideoEffect.None,
+                    camera = CameraType.BACK,
                 ),
                 state.joinSettings,
             )
@@ -379,6 +380,15 @@ class WaitingRoomViewModelTest {
         sut.onStop()
 
         verify { videoClient.destroyPublisher() }
+    }
+
+    @Test
+    fun `given viewmodel when stop then stop audio devices handler`() = runTest {
+        every { videoClient.destroyPublisher() } returns Unit
+
+        sut.onStop()
+
+        verify { audioDevicesHandler.stop() }
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)

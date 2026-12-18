@@ -1,5 +1,6 @@
 package com.vonage.android.config
 
+import com.vonage.android.kotlin.model.CaptureResolution
 import org.junit.jupiter.api.Test
 import kotlin.test.assertEquals
 
@@ -108,6 +109,20 @@ class GetConfigTest {
             AppConfig.MeetingRoomSettings.DEFAULT_LAYOUT_MODE,
             config.defaultLayoutMode,
         )
+    }
+
+    @Test
+    fun `parseCaptureResolution maps every supported preset`() {
+        assertEquals(CaptureResolution.LOW, Config.parseCaptureResolution("352x288"))
+        assertEquals(CaptureResolution.MEDIUM, Config.parseCaptureResolution("640x480"))
+        assertEquals(CaptureResolution.HIGH, Config.parseCaptureResolution("1280x720"))
+        assertEquals(CaptureResolution.HIGH_1080P, Config.parseCaptureResolution("1920x1080"))
+    }
+
+    @Test
+    fun `parseCaptureResolution falls back to medium for unsupported values`() {
+        assertEquals(CaptureResolution.MEDIUM, Config.parseCaptureResolution("800x600"))
+        assertEquals(CaptureResolution.MEDIUM, Config.parseCaptureResolution(""))
     }
 
     @Test

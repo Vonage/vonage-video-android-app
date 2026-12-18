@@ -39,8 +39,13 @@ import com.vonage.android.captions.ui.CaptionsOverlay
 import com.vonage.android.chat.ui.ChatPanel
 import com.vonage.android.compose.components.BasicAlertDialog
 import com.vonage.android.compose.components.GenericLoading
+import com.vonage.android.compose.components.VonageCheckbox
 import com.vonage.android.compose.components.bottombar.BottomBarAction
 import com.vonage.android.compose.components.bottombar.BottomBarActionType
+import com.vonage.android.audiofx.R as AudioFxR
+import com.vonage.android.compose.components.audio.AudioDevicesMenu
+import com.vonage.android.fx.rememberNoiseSuppression
+import com.vonage.android.fx.ui.NoiseSuppressorToggle
 import com.vonage.android.fx.ui.VideoEffectsScreen
 import com.vonage.android.kotlin.model.CallFacade
 import com.vonage.android.kotlin.model.VideoEffect
@@ -53,7 +58,6 @@ import com.vonage.android.meetingroom.internal.screen.MeetingRoomScreenTestTags.
 import com.vonage.android.meetingroom.internal.screen.MeetingRoomScreenTestTags.MEETING_ROOM_CONTENT
 import com.vonage.android.meetingroom.internal.screen.MeetingRoomScreenTestTags.MEETING_ROOM_SCREEN_TAG
 import com.vonage.android.meetingroom.internal.screen.MeetingRoomScreenTestTags.MEETING_ROOM_TOP_BAR
-import com.vonage.android.meetingroom.internal.screen.audio.AudioDevicesMenu
 import com.vonage.android.meetingroom.internal.screen.components.ArchiveNotificationOverlay
 import com.vonage.android.meetingroom.internal.screen.components.MeetingRoomContent
 import com.vonage.android.meetingroom.internal.screen.components.MeetingTopBar
@@ -63,7 +67,6 @@ import com.vonage.android.meetingroom.internal.screen.components.bottombar.Botto
 import com.vonage.android.meetingroom.internal.screen.components.bottombar.ParticipantsList
 import com.vonage.android.meetingroom.internal.util.ext.isExtraPaneShow
 import com.vonage.android.meetingroom.internal.util.ext.toggleChat
-import com.vonage.android.meetingroom.internal.util.rememberNoiseSuppression
 import com.vonage.android.reactions.ui.EmojiReactionOverlay
 import com.vonage.android.screensharing.ScreenSharingState
 import kotlinx.collections.immutable.ImmutableList
@@ -94,6 +97,9 @@ private fun enabledBottomBarActions(
         else -> true
     }
 }.toImmutableList()
+
+private val NoExtraActions: StateFlow<List<MeetingRoomBottomBarAction>> = MutableStateFlow(emptyList())
+private val AlwaysFalse: StateFlow<Boolean> = MutableStateFlow(false)
 
 @Suppress("LongMethod", "CyclomaticComplexMethod")
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3AdaptiveApi::class)
@@ -159,7 +165,7 @@ internal fun MeetingRoomScreen(
             val pinnedIds by call.pinnedParticipantIds.collectAsStateWithLifecycle()
 
             // Collect additional custom buttons (dynamic — isSelected/badgeCount can change).
-            val extraActions by (additionalBottomBarActions ?: MutableStateFlow(emptyList()))
+            val extraActions by (additionalBottomBarActions ?: NoExtraActions)
                 .collectAsStateWithLifecycle()
             val mappedExtraActions: ImmutableList<BottomBarAction> = remember(extraActions) {
                 extraActions.map { action ->
@@ -175,9 +181,9 @@ internal fun MeetingRoomScreen(
             }
 
             // Collect publisher mic/camera state for the custom bottom bar state.
-            val isMicEnabled by (publisher?.isMicEnabled ?: MutableStateFlow(false))
+            val isMicEnabled by (publisher?.isMicEnabled ?: AlwaysFalse)
                 .collectAsStateWithLifecycle()
-            val isCameraEnabled by (publisher?.isCameraEnabled ?: MutableStateFlow(false))
+            val isCameraEnabled by (publisher?.isCameraEnabled ?: AlwaysFalse)
                 .collectAsStateWithLifecycle()
 
             // Minimal state exposed to a custom bottom bar composable.
@@ -384,13 +390,16 @@ internal fun MeetingRoomScreen(
                                     showAudioOutputs = false
                                 }
                             },
-                            noiseSuppressionEnabled = noiseSuppression.isEnabled(),
-                            onNoiseSuppressorToggle = {
-                                publisher?.toggleNoiseSuppression()
-                            },
-                            showNoiseSuppressionToggle = MeetingRoomFeature.AUDIO_EFFECTS in uiState.enabledFeatures,
-                            testSpeakerContent = testSpeakerContent ?: {},
-                        )
+                        ) {
+                            if (MeetingRoomFeature.AUDIO_EFFECTS in uiState.enabledFeatures) {
+                                NoiseSuppressorToggle(
+                                    title = stringResource(AudioFxR.string.advanced_noise_suppression),
+                                    isChecked = noiseSuppression.isEnabled(),
+                                    onCheckedChange = { publisher?.toggleNoiseSuppression() },
+                                )
+                            }
+                            testSpeakerContent?.invoke()
+                        }
                     }
                 }
             }
@@ -430,22 +439,10 @@ internal fun MeetingRoomScreen(
 
         uiState.isLoading -> GenericLoading()
 
-        uiState.isError -> {
-            val message = if (uiState.errorMessage?.isNotBlank() == true) {
-                uiState.errorMessage
-            } else {
-                stringResource(R.string.meeting_screen_session_creation_error)
-            }
-            BasicAlertDialog(
-                text = message,
-                acceptLabel = stringResource(R.string.generic_retry),
-                onAccept = actions.onRetry,
-                onCancel = actions.onBack,
-            )
-        }
+        uiState.isError -> SessionErrorDialog(uiState = uiState, actions = actions)
 
         uiState.isEndCall -> {
-            LaunchedEffect(uiState) {
+            LaunchedEffect(Unit) {
                 actions.onEndCall()
             }
         }
@@ -456,7 +453,6 @@ internal fun MeetingRoomScreen(
         BasicAlertDialog(
             text = stringResource(R.string.recording_confirm_dialog_message),
             acceptLabel = stringResource(R.string.recording_confirm_button),
-            cancelLabel = stringResource(R.string.generic_cancel),
             onAccept = {
                 showRecordingConfirmDialog = false
                 actions.onToggleRecording(true)
@@ -470,7 +466,6 @@ internal fun MeetingRoomScreen(
         BasicAlertDialog(
             text = stringResource(R.string.recording_stop_confirm_dialog_message),
             acceptLabel = stringResource(R.string.recording_stop_confirm_button),
-            cancelLabel = stringResource(R.string.generic_cancel),
             onAccept = {
                 showRecordingConfirmDialog = false
                 actions.onToggleRecording(false)
@@ -483,16 +478,25 @@ internal fun MeetingRoomScreen(
 
     // Transcription confirmation dialogs
     if (showTranscriptionConfirmDialog && uiState.transcriptionUiState == ArchivingUiState.IDLE) {
+        // Defaults to on (the backend's default) every time the dialog opens
+        var includeSummary by remember { mutableStateOf(true) }
         BasicAlertDialog(
             text = stringResource(R.string.transcription_confirm_dialog_message),
             acceptLabel = stringResource(R.string.transcription_start_transcription),
-            cancelLabel = stringResource(R.string.generic_cancel),
             onAccept = {
                 showTranscriptionConfirmDialog = false
-                actions.onToggleTranscription(true)
+                actions.onStartTranscription(includeSummary)
             },
             onCancel = {
                 showTranscriptionConfirmDialog = false
+            },
+            content = {
+                VonageCheckbox(
+                    modifier = Modifier.testTag(MeetingRoomScreenTestTags.TRANSCRIPTION_SUMMARY_CHECKBOX),
+                    label = stringResource(R.string.transcription_include_summary),
+                    checked = includeSummary,
+                    onCheckedChange = { includeSummary = it },
+                )
             },
         )
     }
@@ -500,7 +504,6 @@ internal fun MeetingRoomScreen(
         BasicAlertDialog(
             text = stringResource(R.string.transcription_stop_confirm_dialog_message),
             acceptLabel = stringResource(R.string.transcription_stop_transcription),
-            cancelLabel = stringResource(R.string.generic_cancel),
             onAccept = {
                 showTranscriptionConfirmDialog = false
                 actions.onToggleTranscription(false)
@@ -546,4 +549,5 @@ internal object MeetingRoomScreenTestTags {
     const val MEETING_ROOM_CONTENT = "meeting-room-content"
     const val MEETING_ROOM_BOTTOM_BAR = "meeting-room-bottom-bar"
     const val MEETING_ROOM_PUBLISHER_EFFECTS_BUTTON = "meeting-room-publisher-effects-button"
+    const val TRANSCRIPTION_SUMMARY_CHECKBOX = "meeting-room-transcription-summary-checkbox"
 }

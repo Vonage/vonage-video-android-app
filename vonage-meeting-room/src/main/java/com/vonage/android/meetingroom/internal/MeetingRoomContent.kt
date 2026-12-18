@@ -11,10 +11,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.vonage.android.compose.theme.VonageVideoTheme
@@ -24,8 +26,9 @@ import com.vonage.android.meetingroom.internal.permissions.computeRequiredPermis
 import com.vonage.android.meetingroom.internal.screen.MeetingRoomActions
 import com.vonage.android.meetingroom.internal.screen.MeetingRoomScreen
 import com.vonage.android.meetingroom.internal.screen.PipMeetingRoomScreen
-import com.vonage.android.meetingroom.internal.util.pip.pipEffect
-import com.vonage.android.meetingroom.internal.util.pip.rememberIsInPipMode
+import com.vonage.android.compose.util.pip.findActivity
+import com.vonage.android.compose.util.pip.pipEffect
+import com.vonage.android.compose.util.pip.rememberIsInPipMode
 import com.vonage.android.meetingroom.internal.viewmodel.MeetingRoomViewModel
 import com.vonage.android.meetingroom.internal.viewmodel.MeetingRoomViewModelFactory
 import kotlinx.coroutines.launch
@@ -76,10 +79,12 @@ private fun MeetingRoomContentInner(
         factory = MeetingRoomViewModelFactory(
             applicationContext = context.applicationContext,
             prebuilt = prebuilt,
+            hostActivity = context.findActivity().componentName,
         ),
     )
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val inPipMode = rememberIsInPipMode()
+    val currentInPipMode by rememberUpdatedState(inPipMode)
     val pipModifier = pipEffect(
         shouldEnterPipMode = prebuilt.configuration.allowPictureInPicture,
     )
@@ -98,6 +103,11 @@ private fun MeetingRoomContentInner(
         viewModel.setup(context)
     }
 
+    LifecycleResumeEffect(viewModel) {
+        viewModel.onResume()
+        onPauseOrDispose { }
+    }
+
     val actions = remember {
         MeetingRoomActions(
             onToggleMic = viewModel::onToggleMic,
@@ -106,13 +116,13 @@ private fun MeetingRoomContentInner(
             onApplyVideoEffect = viewModel::applyVideoEffect,
             onEndCall = {
                 viewModel.endCall()
-                if (!inPipMode) {
+                if (!currentInPipMode) {
                     prebuilt.onAction(MeetingRoomSDKAction.CallDidEnd)
                     onActivityFinish?.invoke()
                 }
             },
             onShare = { prebuilt.onAction(MeetingRoomSDKAction.ShareRoom(prebuilt.roomName)) },
-            onRetry = { viewModel.setup(context) },
+            onRetry = viewModel::retry,
             onBack = {
                 viewModel.endCall()
                 prebuilt.onAction(MeetingRoomSDKAction.GoBack(prebuilt.roomName))
@@ -123,6 +133,7 @@ private fun MeetingRoomContentInner(
             onEmojiSent = viewModel::sendEmoji,
             onToggleRecording = viewModel::archiveCall,
             onToggleTranscription = viewModel::transcribeCall,
+            onStartTranscription = { withSummary -> viewModel.transcribeCall(enable = true, withSummary = withSummary) },
             onToggleCaptions = viewModel::captions,
             onToggleScreenSharing = { enable ->
                 if (enable) {

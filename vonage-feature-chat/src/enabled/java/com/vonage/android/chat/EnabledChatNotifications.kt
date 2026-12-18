@@ -5,7 +5,7 @@ import android.content.Context
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.Person
-import com.vonage.android.shared.ChatMessage
+import com.vonage.android.kotlin.model.ChatMessage
 
 class EnabledChatNotifications(
     private val context: Context,
@@ -38,7 +38,6 @@ class EnabledChatNotifications(
     companion object Companion {
         const val DEFAULT_NOTIFICATION_PERSON = "Vonage"
         const val NOTIFICATION_CHANNEL_ID = "VeraNotificationManagerChat"
-        const val NOTIFICATION_CHANNEL_NAME = "Vonage Chat"
         const val NOTIFICATION_ID = 123
     }
 }

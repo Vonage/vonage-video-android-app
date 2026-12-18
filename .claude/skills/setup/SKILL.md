@@ -1,6 +1,6 @@
 ---
 name: setup
-description: First-time environment setup and environment doctor for the Vonage Video Android reference app (VERA). Use whenever the user wants to set up the project, onboard a new developer, bootstrap a machine, cannot sync or build in Android Studio, hits BASE_API_URL / generateVonageConfig / JDK toolchain / git-lfs / pre-push hook errors, asks "why won't this build", wants the Android Studio config plugin or the config TUI installed, or wants the environment checked after an Android Studio, AGP or JDK upgrade.
+description: First-time environment setup and environment doctor for the Vonage Video Android reference app (VERA). Use whenever the user wants to set up the project, onboard a new developer, bootstrap a machine, cannot sync or build in Android Studio, hits API_URL / generateVonageConfig / JDK toolchain / git-lfs / pre-push hook errors, asks "why won't this build", wants the Android Studio config plugin or the config TUI installed, or wants the environment checked after an Android Studio, AGP or JDK upgrade.
 inclusion: manual
 ---
 
@@ -8,7 +8,7 @@ inclusion: manual
 
 Invoke with `/setup` in Claude Code, or `#vera-setup` in kiro.
 
-Diagnose first, then fix only what is actually broken. Most "it won't build" reports on this repo come down to one of four things: no `BASE_API_URL`, no JDK the toolchain can use, git-lfs missing, or a stale generated config. Checking them takes a minute; blindly re-running the whole setup on a working machine wastes far more.
+Diagnose first, then fix only what is actually broken. Most "it won't build" reports on this repo come down to one of four things: no `API_URL`, no JDK the toolchain can use, git-lfs missing, or a stale generated config. Checking them takes a minute; blindly re-running the whole setup on a working machine wastes far more.
 
 All commands run from the repo root.
 
@@ -22,8 +22,8 @@ All commands run from the repo root.
 
 ```bash
 # Backend URL — the one mandatory input. Either line must exist.
-grep -E '^BASE_API_URL=' local.properties 2>/dev/null || echo "BASE_API_URL not in local.properties"
-printenv BASE_API_URL || echo "BASE_API_URL not in env"
+grep -E '^API_URL=' local.properties 2>/dev/null || echo "API_URL not in local.properties"
+printenv API_URL || echo "API_URL not in env"
 ```
 
 ```bash
@@ -48,18 +48,18 @@ If that last command prints `version https://git-lfs...`, the goldens are LFS po
 - **git-lfs**: `brew install git-lfs && git lfs install`, then `git lfs pull` if the clone predates the install.
 - **A deployed backend** from [vonage-video-react-app](https://github.com/Vonage/vonage-video-react-app?tab=readme-ov-file#running-locally). The Android app has no backend of its own.
 
-## Step 3: `BASE_API_URL`
+## Step 3: `API_URL`
 
-The config generator reads `app-config.json`, substitutes `${BASE_API_URL}`, and **throws** when the value is not supplied by `local.properties` or the environment (`ConfigPropertiesGenerator.loadProps`). The environment wins when both are set.
+The config generator reads `app-config.json`, substitutes `${API_URL}`, and **throws** when the value is not supplied by `local.properties` or the environment (`ConfigPropertiesGenerator.loadProps`). The environment wins when both are set.
 
 ```properties
 # local.properties (gitignored)
-BASE_API_URL=https://your-backend.example.com
+API_URL=https://your-backend.example.com
 ```
 
 Editing the placeholder in `app-config.json` by hand is **not** sufficient on its own — the generator still demands the key — so don't recommend that route even though `docs/GETTING_STARTED.md` lists it as option 3. Keep `app-config.json` on the placeholder so the file stays interchangeable with iOS/React.
 
-Emulator against a backend on this machine: use `http://10.0.2.2:<port>`, not `localhost`. On a physical phone over USB, run `adb reverse tcp:<port> tcp:<port>` and use `http://localhost:<port>`. Leave off the trailing slash: the same string builds the Retrofit base URL, the deep link (`"$BASE_API_URL/room"`) and share links, which would get a double slash. The App Link host is derived from the URL too (`manifestPlaceholders["hostName"]`), so a bare IP is fine for local work but deep links won't verify.
+Emulator against a backend on this machine: use `http://10.0.2.2:<port>`, not `localhost`. On an API 37+ emulator `10.0.2.2` counts as local network and TCP times out (the app targets 37 and doesn't declare `ACCESS_LOCAL_NETWORK`). Use an HTTPS tunnel, or temporarily declare it in the debug manifest and install with `adb install -g` (see `docs/PERMISSIONS.md`). On a physical phone over USB, run `adb reverse tcp:<port> tcp:<port>` and use `http://localhost:<port>`. Leave off the trailing slash: the same string builds the API client base URL, the deep link (`"$API_URL/room"`) and share links, which would get a double slash. The App Link host is derived from the URL too (`manifestPlaceholders["hostName"]`), so a bare IP is fine for local work but deep links won't verify.
 
 **Plain `http://` backends need a cleartext exception.** Both `app/src/main/AndroidManifest.xml` and `app/src/debug/AndroidManifest.xml` set `android:usesCleartextTraffic="false"`. The build succeeds, then every API call fails at runtime with `CLEARTEXT communication to 10.0.2.2 not permitted by network security policy` in logcat, and the app looks like it cannot create a room. Either serve the backend over HTTPS (a tunnel works), or add a **debug-only** `app/src/debug/res/xml/network_security_config.xml` with a `<domain-config cleartextTrafficPermitted="true">` for `10.0.2.2` / `localhost` and reference it with `android:networkSecurityConfig="@xml/network_security_config"` in the debug manifest. Never relax it in `src/main`.
 
@@ -71,7 +71,7 @@ Emulator against a backend on this machine: use `http://10.0.2.2:<port>`, not `l
 ./gradlew installDebug           # or ▶️ in Android Studio
 ```
 
-Gradle sync also regenerates the properties file eagerly at configuration time (`JsonConfigPlugin`), so in Android Studio a config edit followed by **Sync** is enough; a missing `BASE_API_URL` surfaces there as a warning and later as a hard failure of `:app:generateVonageConfig`.
+Gradle sync also regenerates the properties file eagerly at configuration time (`JsonConfigPlugin`), so in Android Studio a config edit followed by **Sync** is enough; a missing `API_URL` surfaces there as a warning and later as a hard failure of `:app:generateVonageConfig`.
 
 Debug builds get `applicationId` `com.vonage.android.debug` and version suffix `-DEBUG`, so they coexist with a Play Store install.
 
@@ -105,8 +105,7 @@ It validates against the shared cross-platform JSON schemas (fetched from the Re
 ## Common failures
 
 - **App builds but cannot create or join a room against a local backend** — cleartext HTTP is blocked; see Step 3. Check logcat for `CLEARTEXT communication … not permitted`.
-- **`BASE_API_URL is not configured!`** — Step 3. Note that `:vonage-video-core:testDebugUnitTest` and other non-app modules still work without it (only `:app` depends on `generateVonageConfig`); `:app:*` tasks do not.
-- **`Unrecognised top-level key(s) in the app config`** — someone added a new top-level group to `app-config.json`; the generator's key lists must be extended (`/feature-flag`, or `#vera-feature-flags` in kiro).
+- **`API_URL is not configured!`** — Step 3. Note that `:vonage-video-core:testDebugUnitTest` and other non-app modules still work without it (only `:app` depends on `generateVonageConfig`); `:app:*` tasks do not.
 - **Pre-push rejected: "git-lfs was not found"** or detekt findings — install git-lfs, run `./gradlew detekt` and fix; don't `--no-verify` past it, CI runs the same check.
 - **All snapshot tests fail after cloning** — LFS pointers, Step 1. Run `git lfs pull`.
 - **`Could not find a Java installation ... languageVersion=21`** — building `:vonage-config-idea-plugin` without JDK 21; install one or skip the module (`-x :vonage-config-idea-plugin:test`).

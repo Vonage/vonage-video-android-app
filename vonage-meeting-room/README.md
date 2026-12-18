@@ -47,7 +47,7 @@ The main entry point. All methods return `this` for fluent chaining.
 | `.enabledFeatures(Set<MeetingRoomFeature>)` | Runtime feature filter (see below). Defaults to all features. |
 | `.onAction((MeetingRoomSDKAction) -> Unit)` | Navigation/action callback. |
 | `.configuration(MeetingRoomConfiguration)` | UI controls (camera, mic, participant list, device selection, PiP, default layout). |
-| `.publisherSettings(PublisherSettings)` | Initial publisher config (username, audio/video flags). |
+| `.publisherSettings(PublisherSettings)` | Initial publisher config (username, audio/video flags, camera). |
 | `.theme(MeetingRoomTheme)` | Custom color theme. Defaults to `MeetingRoomTheme.vonage`. |
 | `.isDebug(Boolean)` | Enables verbose HTTP logging. |
 | `.reportingContent(@Composable (() -> Unit) -> Unit)` | Custom report-issue bottom sheet content. |
@@ -125,6 +125,7 @@ PublisherSettings(
     username     = "Alice",  // display name
     publishAudio = true,     // start with mic on
     publishVideo = true,     // start with camera on
+    camera       = CameraType.FRONT, // camera to start on
 )
 ```
 
@@ -196,8 +197,7 @@ vonage-meeting-room/
     ├── MeetingRoomActivity.kt    ← Activity entry point (launched via MeetingRoomPrebuilt)
     ├── MeetingRoomContent.kt     ← Composable entry point (embedded via prebuilt.content())
     ├── MeetingRoomPrebuiltHolder.kt ← Temporary holder for Activity launch
-    ├── container/                ← Manual DI (MeetingRoomContainer — lazy factory, no Hilt)
-    ├── data/                     ← Networking (OkHttp + Retrofit, scoped to ViewModel lifetime)
+    ├── container/                ← Manual DI (MeetingRoomContainer — lazy factory, no Hilt; builds the VeraApiClient)
     ├── viewmodel/                ← MeetingRoomViewModel + factory
     ├── screen/                   ← All Composable UI (internal, not part of public API)
     ├── service/                  ← Foreground service for ongoing call notification

@@ -20,11 +20,11 @@ import com.vonage.android.meetingroom.api.PublisherSettings
 import com.vonage.android.meetingroom.api.SessionKeyHolder
 import com.vonage.android.meetingroom.internal.container.MeetingRoomContainer
 import com.vonage.android.meetingroom.internal.screen.TranscriptionNotification
-import com.vonage.android.meetingroom.internal.screen.audio.MeetingRoomAudioDevicesHandler
 import com.vonage.android.meetingroom.internal.service.MeetingRoomForegroundServiceHandler
 import com.vonage.android.settings.CallSettingsHolder
-import com.vonage.android.shared.session.SessionInfo
-import com.vonage.android.shared.session.SessionRepository
+import com.vonage.android.vera.api.session.SessionInfo
+import com.vonage.android.vera.api.session.SessionApi
+import com.vonage.audioselector.AudioDevicesHandler
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -53,11 +53,11 @@ class MeetingRoomViewModelTranscriptionTest {
     private val context: Context = mockk(relaxed = true)
     private val container: MeetingRoomContainer = mockk(relaxed = true)
     private val prebuilt: MeetingRoomPrebuilt = mockk(relaxed = true)
-    private val sessionRepository: SessionRepository = mockk()
+    private val sessionApi: SessionApi = mockk()
     private val vonageArchiving: VonageArchiving = mockk(relaxed = true)
     private val videoClient: VonageVideoClient = mockk(relaxed = true)
     private val sessionKeyHolder = SessionKeyHolder()
-    private val audioDevicesHandler: MeetingRoomAudioDevicesHandler = mockk(relaxed = true) {
+    private val audioDevicesHandler: AudioDevicesHandler = mockk(relaxed = true) {
         every { audioDevicesState } returns mockk(relaxed = true)
     }
     private val foregroundServiceHandler: MeetingRoomForegroundServiceHandler = mockk(relaxed = true) {
@@ -75,7 +75,7 @@ class MeetingRoomViewModelTranscriptionTest {
     @BeforeEach
     fun setUp() {
         every { container.prebuilt } returns prebuilt
-        every { container.sessionRepository } returns sessionRepository
+        every { container.sessionApi } returns sessionApi
         every { container.sessionKeyHolder } returns sessionKeyHolder
         every { container.vonageArchiving } returns vonageArchiving
         every { container.videoClient } returns videoClient
@@ -115,6 +115,26 @@ class MeetingRoomViewModelTranscriptionTest {
             assertEquals(ArchivingUiState.IDLE, started.archivingUiState)
             coVerify { vonageArchiving.startArchive(ANY_SESSION_KEY, ArchiveType.TRANSCRIPTION) }
             coVerify(exactly = 0) { vonageArchiving.startArchive(any(), ArchiveType.RECORDING) }
+        }
+    }
+
+    @Test
+    fun `given viewmodel when transcribeCall without summary then forwards withSummary false`() = runTest {
+        givenMockCall()
+        coEvery { vonageArchiving.startArchive(ANY_SESSION_KEY, ArchiveType.TRANSCRIPTION, false) } returns
+            success(ArchiveId("transcription-id"))
+
+        sut.uiState.test {
+            awaitItem()
+            sut.setup(context)
+            testScheduler.advanceUntilIdle()
+            awaitItem() // audio devices
+            awaitItem() // connected
+
+            sut.transcribeCall(enable = true, withSummary = false)
+            assertEquals(ArchivingUiState.STARTING, awaitItem().transcriptionUiState)
+            assertEquals(ArchivingUiState.RECORDING, awaitItem().transcriptionUiState)
+            coVerify { vonageArchiving.startArchive(ANY_SESSION_KEY, ArchiveType.TRANSCRIPTION, false) }
         }
     }
 
@@ -295,7 +315,7 @@ class MeetingRoomViewModelTranscriptionTest {
     }
 
     private fun givenMockCall(): CallFacade {
-        coEvery { sessionRepository.getSession(ANY_ROOM_NAME) } returns success(
+        coEvery { sessionApi.getSession(ANY_ROOM_NAME) } returns success(
             SessionInfo(
                 applicationId = "application-id",
                 sessionId = "session-id",

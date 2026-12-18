@@ -12,16 +12,17 @@ import com.vonage.android.fx.data.GetBackgroundsUseCase
 import com.vonage.android.fx.data.UserBackgroundRepository
 import com.vonage.android.fx.ui.VideoBackgroundItem
 import com.vonage.android.kotlin.VonageVideoClient
+import com.vonage.android.kotlin.model.CameraType
 import com.vonage.android.kotlin.model.PublisherConfig
 import com.vonage.android.kotlin.model.PublisherParticipant
 import com.vonage.android.kotlin.model.VideoEffect
 import com.vonage.android.meetingroom.api.PublisherSettings
-import com.vonage.android.screen.components.audio.AudioDevicesHandler
-import com.vonage.android.screen.components.audio.AudioDevicesState
 import com.vonage.android.settings.CallSettingsHolder
 import com.vonage.android.settings.PublisherPreferences
 import com.vonage.android.util.isValidUserName
 import com.vonage.android.util.sanitizeUserName
+import com.vonage.audioselector.AudioDevicesHandler
+import com.vonage.audioselector.AudioDevicesState
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -64,7 +65,11 @@ class WaitingRoomViewModel @AssistedInject constructor(
     )
 
     init {
-        viewModelScope.launch(Dispatchers.IO) { refreshBackgrounds() }
+        viewModelScope.launch(Dispatchers.IO) {
+            // Thumbnails are sized for the capture resolution, which is only known once loaded.
+            callSettingsHolder.awaitLoaded()
+            refreshBackgrounds()
+        }
     }
 
     fun init(context: Context) {
@@ -174,6 +179,7 @@ class WaitingRoomViewModel @AssistedInject constructor(
                 val effect = publisher.videoEffect.value
                 val publishAudio = publisher.isMicEnabled.value
                 val publishVideo = publisher.isCameraEnabled.value
+                val camera = publisher.camera.value
                 callSettingsHolder.updatePublisherPreferences(
                     PublisherPreferences(
                         publishAudio = publishAudio,
@@ -187,7 +193,7 @@ class WaitingRoomViewModel @AssistedInject constructor(
                         publishVideo = publishVideo,
                         publishAudio = publishAudio,
                         initialVideoEffect = effect,
-                        cameraIndex = publisher.camera.value.index,
+                        camera = camera,
                         senderStatsTrack = callSettingsHolder.senderStatsEnabled.value,
                         preferredVideoCodecOrder = callSettingsHolder.preferredVideoCodecOrder.value,
                         audioBitrate = callSettingsHolder.audioBitrate.value,
@@ -201,6 +207,7 @@ class WaitingRoomViewModel @AssistedInject constructor(
                     publishAudio = publishAudio,
                     publishVideo = publishVideo,
                     initialVideoEffect = effect,
+                    camera = camera,
                 )
             } ?: PublisherSettings(username = sanitizedUserName)
             _uiState.update { uiState ->
@@ -218,6 +225,9 @@ class WaitingRoomViewModel @AssistedInject constructor(
         currentPublisher()?.clean()
         callSettingsHolder.clearCall()
         videoClient.destroyPublisher()
+        // The meeting room has its own selector. Release this one so it does not get audio focus
+        // back (and re-route audio) when the call abandons focus.
+        audioDevicesHandler.stop()
     }
 
     /**
@@ -270,14 +280,14 @@ class WaitingRoomViewModel @AssistedInject constructor(
         val publishVideo = current.isCameraEnabled.value
         val publishAudio = current.isMicEnabled.value
         val videoEffect = current.videoEffect.value
-        val cameraIndex = current.camera.value.index
+        val camera = current.camera.value
 
         publisherSetupJob?.cancel()
         current.clean()
         videoClient.destroyPublisher()
 
         videoClient.configurePublisher(
-            buildPreviewConfig(name, publishVideo, publishAudio, videoEffect, cameraIndex),
+            buildPreviewConfig(name, publishVideo, publishAudio, videoEffect, camera),
         )
         val newPublisher = videoClient.createPreviewPublisher(context)
         _uiState.update { it.copy(publisher = newPublisher) }
@@ -289,13 +299,13 @@ class WaitingRoomViewModel @AssistedInject constructor(
         publishVideo: Boolean = true,
         publishAudio: Boolean = true,
         initialVideoEffect: VideoEffect = VideoEffect.None,
-        cameraIndex: Int = 1,
+        camera: CameraType = CameraType.FRONT,
     ): PublisherConfig = PublisherConfig(
         name = name,
         publishVideo = publishVideo,
         publishAudio = publishAudio,
         initialVideoEffect = initialVideoEffect,
-        cameraIndex = cameraIndex,
+        camera = camera,
         captureFrameRate = callSettingsHolder.captureFrameRate.value,
         captureResolution = callSettingsHolder.captureResolution.value,
         preferredVideoCodecOrder = callSettingsHolder.preferredVideoCodecOrder.value,

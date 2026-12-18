@@ -38,5 +38,6 @@ object AuthModule {
             scope = BuildConfig.OKTA_SCOPE.ifBlank { OktaConfig.DEFAULT_SCOPE },
         ),
         isFakeSignInEnabled = { e2eTestFlags.fakeSignIn },
+        injectedAccessToken = { e2eTestFlags.accessToken },
     )
 }

@@ -2,6 +2,7 @@ package com.vonage.android.kotlin.model
 
 import android.view.View
 import androidx.compose.runtime.Stable
+import com.vonage.android.kotlin.sdk.VonageCameraFacing
 import com.vonage.android.kotlin.sdk.VonageSession
 import kotlinx.coroutines.flow.StateFlow
 
@@ -63,6 +64,12 @@ interface Participant {
     fun reinitializeRenderer() {}
 
     /**
+     * Reports the size in px of the view this participant's video is rendered in, so the
+     * received video quality can follow it. See `docs/VIDEO_QUALITY_POLICY.md`.
+     */
+    fun onRenderedSizeChanged(width: Int, height: Int) {}
+
+    /**
      * Cleans up resources when removing the participant.
      *
      * @param session The session to unsubscribe from
@@ -110,17 +117,22 @@ interface PublisherParticipant : Participant {
 }
 
 /**
- * Enumeration of camera types.
+ * Which way the publisher's camera faces.
  */
-enum class CameraType(val index: Int) {
-    UNKNOWN(-1),
-    BACK(0),
-    FRONT(1);
+enum class CameraType {
+    UNKNOWN,
+    BACK,
+    FRONT,
+}
 
-    companion object {
-        private val map = entries.toTypedArray().associateBy(CameraType::index)
-        infix fun fromInt(index: Int): CameraType? = map[index]
-    }
+internal fun CameraType.toVonageCameraFacing(): VonageCameraFacing = when (this) {
+    CameraType.BACK -> VonageCameraFacing.BACK
+    CameraType.FRONT, CameraType.UNKNOWN -> VonageCameraFacing.FRONT
+}
+
+internal fun VonageCameraFacing.toCameraType(): CameraType = when (this) {
+    VonageCameraFacing.BACK -> CameraType.BACK
+    VonageCameraFacing.FRONT -> CameraType.FRONT
 }
 
 enum class VideoSource {

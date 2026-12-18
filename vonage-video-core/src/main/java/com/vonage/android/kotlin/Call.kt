@@ -99,6 +99,7 @@ class Call internal constructor(
     private val coroutineScope = CoroutineScope(SupervisorJob() + coroutineDispatcher)
     private var participantsOnScreenJob: Job? = null
     private var activeSpeakerTrackerJob: Job? = null
+    private var screenSharingJob: Job? = null
 
     /** Tracks active speaker based on audio levels across all participants */
     private val activeSpeakerTracker = activeSpeakerTrackerOverride
@@ -452,7 +453,7 @@ class Call internal constructor(
      * Called automatically when connecting to the session.
      */
     private fun publishToSession() {
-        coroutineScope.launch(Dispatchers.Default) {
+        coroutineScope.launch {
             val newPublisher = withContext(Dispatchers.Main) {
                 val publisherState = publisherFactory.createPublisherState(context)
                 session.publish(publisherState.vonagePublisher)
@@ -494,35 +495,42 @@ class Call internal constructor(
      * Starts screen sharing using the provided MediaProjection.
      *
      * Creates a separate publisher for the screen stream with video only (no audio).
+     * The stream is named after the sharer as-is; each receiving client localizes the
+     * "<name>'s screen" label in its own UI (as the web client does), so no
+     * locale-specific text goes over the wire.
      *
      * @param mediaProjection Android MediaProjection for capturing screen content
      */
     override fun startCapturingScreen(mediaProjection: MediaProjection) {
-        coroutineScope.launch(Dispatchers.Default) {
-            val name = "${publisher()?.vonagePublisher?.name}'s Screen"
-            val publisher = withContext(Dispatchers.Main) {
+        screenSharingJob = coroutineScope.launch {
+            val name = publisher()?.vonagePublisher?.name.orEmpty()
+            // Publish and register in one main-thread block: stopCapturingScreen runs on the
+            // main thread too, so it either cancels this before it starts or sees the publisher.
+            withContext(Dispatchers.Main) {
                 val screenPublisherState = publisherFactory.createScreenSharePublisherState(
                     context = context,
                     mediaProjection = mediaProjection,
                     name = name,
                 )
                 session.publish(screenPublisherState.vonagePublisher)
-                screenPublisherState
+                participants[PUBLISHER_SCREEN_ID] = screenPublisherState
+                updateParticipants()
             }
-            participants[PUBLISHER_SCREEN_ID] = publisher
-            updateParticipants()
         }
     }
 
     /**
      * Stops screen sharing and removes the screen publisher.
+     *
+     * Safe to call when nothing is being shared or before [startCapturingScreen] has published.
      */
     override fun stopCapturingScreen() {
-        (participants[PUBLISHER_SCREEN_ID] as PublisherState).vonagePublisher.let {
-            session.unpublish(it)
+        screenSharingJob?.cancel()
+        screenSharingJob = null
+        (participants.remove(PUBLISHER_SCREEN_ID) as? PublisherState)?.let {
+            session.unpublish(it.vonagePublisher)
+            updateParticipants()
         }
-        participants.remove(PUBLISHER_SCREEN_ID)
-        updateParticipants()
     }
     //endregion
 
@@ -743,7 +751,7 @@ class Call internal constructor(
     override fun updateParticipantVisibilityFlow(snapshotFlow: Flow<List<String>>) {
         if (!VISIBILITY_MONITOR_ENABLED) return
         participantsOnScreenJob?.cancel()
-        participantsOnScreenJob = coroutineScope.launch(Dispatchers.Default) {
+        participantsOnScreenJob = coroutineScope.launch {
             snapshotFlow
                 .distinctUntilChanged()
                 .collectLatest { visibleParticipants ->

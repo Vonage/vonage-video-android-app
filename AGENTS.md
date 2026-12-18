@@ -7,15 +7,16 @@
 | `app/` | Composition root: navigation, Hilt DI, networking, screen orchestration |
 | `vonage-meeting-room/` | Self-contained prebuilt meeting-room library — **no Hilt**, manual DI via `MeetingRoomContainer`. Public API is only the classes in `api/`; everything else is `internal`. |
 | `vonage-meeting-room-sample-app/` | Minimal host app demonstrating `vonage-meeting-room` in isolation |
-| `vonage-video-core/` | Wraps `vonage-video-sdk` abstractions behind `VonageVideoClient` + `CallFacade` |
+| `vonage-video-core/` | Wraps `vonage-video-sdk` abstractions behind `VonageVideoClient` + `CallFacade`. Also hosts shared models (`ChatMessage`, `EmojiReaction`, `ViewState`/`ViewEvent`) |
+| `vonage-vera-api-client/` | Backend client (`VeraApiClient`): session, archiving, captions and feedback endpoints returning `Result`. Retrofit is internal; no Hilt. Callers build one with `VeraApiClient.Builder` |
 | `vonage-video-sdk/` | Mockable Kotlin interfaces over the OpenTok SDK (`VonageSession`, `VonageSdkFactory`, etc.). Other modules depend on these, never on OpenTok directly. |
-| `vonage-video-ui-compose/` | Reusable Compose components + JSON-driven theme generator |
+| `vonage-video-ui-compose/` | Reusable Compose components + JSON-driven theme generator. Also hosts UI helpers (`getInitials`, `linkify/`, `util/buildTestTag`) |
 | `vonage-feature-*/` | Optional capabilities with `enabled`/`disabled` flavor variants |
 | `vonage-feature-okta/` | Optional Okta OIDC authentication (off by default via `authSettings.allowAuthentication`). Contract in `src/main`, Okta SDK only in `src/enabled`. See `docs/AUTHENTICATION.md`. |
-| `vonage-video-shared/` | Shared utilities |
 | `vonage-android-logger/` | Logging pipeline with interceptor model |
 | `vonage-audio-selector/` | Audio output selector (Bluetooth, wired, earpiece, speaker) |
-| `build-tools/` | Custom Gradle plugins: `com.vonage.json-config`, `com.vonage.theme-generator`, detekt/kover/sonar wiring |
+| `build-tools/` | Custom Gradle plugins: `com.vonage.json-config`, `com.vonage.theme-generator`, `com.vonage.android-api-validation`, detekt/kover/sonar wiring |
+| `baselineprofile/` | `com.android.test` module that generates the app's Baseline Profile (`BaselineProfileGenerator`) and benchmarks startup (`StartupBenchmarks`). Output is committed in `app/src/release/generated/baselineProfiles/`. |
 
 ## Config-Driven Behavior (Critical)
 
@@ -25,7 +26,7 @@
 - Generated runtime constants: `AppConfig` under `com.vonage.android.config` (written to `app/build/generated/source/jsonConfig/`).
 - `generateVonageConfig` is a hard dependency of all Kotlin and KSP compile tasks in `app/build.gradle.kts`; config changes must be regenerated before builds.
 - Theme is generated from `theme.json` by `com.vonage.theme-generator` into `vonage-video-ui-compose/src/main/java/com/vonage/android/compose/theme/`. Do not edit generated theme files directly.
-- `BASE_API_URL` can be set three ways (evaluated in order): `local.properties` key `BASE_API_URL`, environment variable `BASE_API_URL`, or replacing the placeholder directly in `app-config.json`. Emulator local backend: use `10.0.2.2`.
+- `API_URL` can be set three ways (evaluated in order): `local.properties` key `API_URL`, environment variable `API_URL`, or replacing the placeholder directly in `app-config.json`. Emulator local backend: use `10.0.2.2`.
 
 ## Feature Toggle Pattern
 
@@ -37,12 +38,12 @@
 
 ## Architecture Notes
 
-- Session bootstrap path: `SessionApiService.createSession()` + `joinSession()` (v2 tRPC, `{result:{data}}` envelope `TrpcResponse`) → `SessionRepository` (both in `vonage-video-shared`, `com.vonage.android.shared.session`) → `MeetingRoomViewModel.connect(...)` → `VonageVideoClient.initializeSession(...)`.
+- Session bootstrap path: `SessionApi.getSession()` (v2 tRPC `createSession` + `joinSession`, `{result:{data}}` envelope, in `vonage-vera-api-client`, `com.vonage.android.vera.api.session`) → `MeetingRoomViewModel.connect(...)` → `VonageVideoClient.initializeSession(...)`.
 - The v2 `sessionKey` JWT scopes archiving and captions calls. The SDK writes it to `SessionKeyHolder` (shared with the app via `MeetingRoomBuilder.sessionKeyHolder(...)` and Hilt) so the goodbye screen can list recordings. Treat it as a secret: never log it or put it in nav args.
-- `BASE_API_URL` propagates to three locations: Retrofit base URL (`RetrofitModule.kt`), deep links (`AppNavHost.kt`), and sharing links (`util/navigateToShare.kt`).
+- `API_URL` propagates to three locations: API client base URL (`NetworkModule.kt`), deep links (`AppNavHost.kt`), and sharing links (`util/navigateToShare.kt`).
 - Hilt DI is used in `app/`. `vonage-meeting-room` uses a **manual** `MeetingRoomContainer` — do not introduce Hilt into that module.
 - Feature signal plugins (chat, reactions) are injected into `VonageVideoClient` via `SdkModule.provideVonageVideoClient(...)` in `app/`.
-- Backend authentication (optional, Okta): `AuthorizationInterceptor` on the app OkHttp client and `MeetingRoomBuilder.authTokenProvider(...)` for the meeting-room's own Retrofit both attach `Authorization: Bearer` only when a token exists — no token never blocks a request. Okta credentials come from `local.properties`/env (`OKTA_*` keys), not from `app-config.json`.
+- Backend authentication (optional, Okta): `OktaAuthTokenProvider` on the app's `VeraApiClient` and `MeetingRoomBuilder.authTokenProvider(...)` for the meeting-room's own client both attach `Authorization: Bearer` only when a token exists — no token never blocks a request. Okta credentials come from `local.properties`/env (`OKTA_*` keys), not from `app-config.json`.
 - `vonage-meeting-room` is under active refactoring: use cases are being introduced and `Call.kt` (~800 lines) is being split into focused collaborators. Consult the inline comments in that module before making changes there.
 - Debug builds append `.debug` to `applicationId` and `-DEBUG` to `versionName`, allowing debug and release to co-exist on device.
 - Firebase/Crashlytics plugins are **only applied for release builds** (guarded by `isReleaseBuild` check in `app/build.gradle.kts`).
@@ -88,14 +89,29 @@
 ./gradlew detekt
 
 # Binary API compatibility check (runs in CI)
-./gradlew apiCheck
+./gradlew vonage-android-logger:androidApiCheck vonage-audio-selector:androidApiCheck
+
+# Regenerate the Baseline Profile on a Gradle Managed Device (commit the result)
+./gradlew :app:generateBaselineProfile
+
+# Startup benchmark, with vs. without the profile (physical device)
+./gradlew :baselineprofile:connectedBenchmarkReleaseAndroidTest
+
+# Idle Landing recomposition/layout counts on the managed device (nightly, advisory: .github/workflows/benchmarks.yml)
+./gradlew :baselineprofile:pixel6Api34BenchmarkReleaseAndroidTest \
+  -Pandroid.testInstrumentationRunnerArguments.class=com.vonage.android.baselineprofile.IdleLandingBenchmark \
+  -Pandroid.testInstrumentationRunnerArguments.androidx.benchmark.suppressErrors=EMULATOR
+python3 scripts/benchmark_report.py baselineprofile/build/outputs
+
+# Join/leave memory profiling on a device/emulator with a debug build (nightly, advisory: .github/workflows/memory-profiling.yml)
+CYCLES=5 ./tools/profiling/memory-cycles.sh   # see tools/profiling/README.md
 ```
 
 ## Binary API Compatibility
 
-- `vonage-audio-selector` and `vonage-android-logger` use the `binary-compatibility-validator` plugin with committed `.api` dump files.
-- After changing the public API surface of either module, run `./gradlew apiDump` and commit the updated `.api` files alongside the code change.
-- `./gradlew apiCheck` runs as a separate CI job and fails the build if the `.api` files are out of sync.
+- `vonage-audio-selector` and `vonage-android-logger` apply `com.vonage.android-api-validation` (in `build-tools/`), which runs `binary-compatibility-validator` (version in `libs.versions.toml`) against the release classes, with committed `.api` dump files. The stock BCV `apiCheck`/`apiDump` tasks are not registered under AGP 9 built-in Kotlin ([BCV#312](https://github.com/Kotlin/binary-compatibility-validator/issues/312)).
+- After changing the public API surface of either module, run `./gradlew <module>:androidApiDump` and commit the updated `.api` files alongside the code change.
+- `./gradlew <module>:androidApiCheck` runs as a separate CI job and fails the build if the `.api` files are out of sync.
 
 ## Snapshot Tests (vonage-video-ui-compose)
 
@@ -123,8 +139,8 @@
 
 - Kotlin + Java 17 throughout (`sourceCompatibility`/`targetCompatibility` = `VERSION_17`).
 - Compose lint is strict via detekt compose rules plugin (`build-tools/detekt/detekt.yml`). Run `./gradlew detekt` before pushing (the pre-push hook does this automatically once `installGitHooks` is run).
-- Branch from `develop`, not `main`; PRs target `develop`. Branch naming for internal contributors: `DEVELOPERNAME/TICKETNUMBER-SHORTDESCRIPTION`.
-- Do not hardcode backend endpoints; use `BuildConfig.BASE_API_URL` or generated `AppConfig`.
+- Branch from `develop`, not `main`; PRs target `develop`. Branch naming: `TICKETNUMBER-SHORTDESCRIPTION` (no developer name).
+- Do not hardcode backend endpoints; use `BuildConfig.API_URL` or generated `AppConfig`.
 - Do not add feature flags ad-hoc in `app/` when a feature module boundary already exists.
-- SDK version is in `gradle/libs.versions.toml` (`opentokAndroidSdk`); do not pin it elsewhere.
+- SDK version is in `gradle/libs.versions.toml` (`opentokAndroidSdk`); do not pin it elsewhere. When bumping it, also update the version stated in `README.md` (Platforms & Requirements) and `docs/CONFIGURATION.md` (Updating the Vonage Video SDK Version).
 - Kover coverage excludes `vonage-video-ui-compose`, `vonage-video-sdk`, and `vonage-config-idea-plugin` (see root `build.gradle.kts`).

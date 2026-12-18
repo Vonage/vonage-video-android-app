@@ -95,9 +95,9 @@ adb shell pm get-app-links com.vonage.android.debug
 
 > **If verification fails, sign-in hangs silently** — the browser simply displays the callback URL and never returns to the app. `pm get-app-links` showing anything other than `verified` (commonly after a fingerprint mismatch or no network at install time) is the first thing to check. `adb shell pm verify-app-links --re-verify <package>` retriggers it.
 
-**Forking this app?** If you point `BASE_API_URL` at your own backend, that domain needs its own `assetlinks.json` with your fingerprints. If you would rather not host one, use a custom-scheme redirect URI instead — e.g. `com.yourcompany.app:/callback` registered in Okta. The build then wires the scheme straight into the SDK's own redirect filter, no domain verification involved, and everything else works identically.
+**Forking this app?** If you point `API_URL` at your own backend, that domain needs its own `assetlinks.json` with your fingerprints. If you would rather not host one, use a custom-scheme redirect URI instead — e.g. `com.yourcompany.app:/callback` registered in Okta. The build then wires the scheme straight into the SDK's own redirect filter, no domain verification involved, and everything else works identically.
 
-Note that the app also claims `/room` and `/waiting-room` on `BASE_API_URL`'s host for meeting deep links. Those path prefixes are deliberately narrow: a filter without them would claim every URL on the host, including the backend's own web pages and this OIDC callback.
+Note that the app also claims `/room` and `/waiting-room` on `API_URL`'s host for meeting deep links. Those path prefixes are deliberately narrow: a filter without them would claim every URL on the host, including the backend's own web pages and this OIDC callback.
 
 ## Architecture
 
@@ -131,10 +131,10 @@ Only `src/enabled` references the Okta SDK (via `enabledImplementation` in the m
 
 ### Token injection
 
-Backend requests attach the access token through two interceptors, mirroring the decorator approach used by the iOS reference app:
+Backend requests are made by `VeraApiClient` (`vonage-vera-api-client`), which attaches the access token through an `AuthTokenProvider`, mirroring the decorator approach used by the iOS reference app. There are two clients:
 
-- **App-level Retrofit** (feedback endpoint, etc.): `AuthorizationInterceptor` in `app/src/main/java/com/vonage/android/data/network/interceptor/` is registered in `RetrofitModule.provideHttpClient()`.
-- **Meeting-room SDK Retrofit** (session fetch, archiving, captions): `MeetingRoomBuilder.authTokenProvider { ... }` accepts an optional `MeetingRoomAuthTokenProvider`; the app supplies one backed by `VonageOktaAuth` in `AppNavHost`. `vonage-meeting-room` stays Hilt-free and Okta-free — it only sees a `() -> String?`-shaped provider.
+- **App client** (feedback endpoint, session probe, archiving/captions for the app's own screens): built in `NetworkModule.provideVeraApiClient()` with `OktaAuthTokenProvider` (`app/src/main/java/com/vonage/android/data/network/`).
+- **Meeting-room SDK client** (session fetch, archiving, captions): `MeetingRoomBuilder.authTokenProvider { ... }` accepts an optional `MeetingRoomAuthTokenProvider`; the app supplies one backed by `VonageOktaAuth` in `AppNavHost`. `vonage-meeting-room` stays Hilt-free and Okta-free — it only sees a `() -> String?`-shaped provider.
 
 In both places the same rule applies: **no token → no header**. Sign-in state never blocks a request, so the app remains fully usable against a backend that does not (yet) enforce authentication. Token refresh happens transparently inside the provider when the access token has expired.
 
@@ -153,7 +153,7 @@ Rather than forcing every user to sign in up front (which would break backends w
 
 1. On **Create room** / **Join**, `LandingScreenViewModel` asks `RoomAccessRepository.requiresAuthentication(room)`.
 2. When the okta flavor is disabled this returns `false` immediately — no extra request is made and the flow is unchanged.
-3. Otherwise it calls `POST v2/createSession` + `POST v2/joinSession` through the shared `SessionRepository` (`vonage-video-shared`, the same one the meeting room uses), on the app's Retrofit so the token, if any, is attached by `AuthorizationInterceptor`. Only a `401 Unauthorized` (from either call) counts as "sign-in required"; success, other errors and network failures proceed to the waiting room as before.
+3. Otherwise it calls `POST v2/createSession` + `POST v2/joinSession` through the shared `SessionApi` (`vonage-vera-api-client`, the same one the meeting room uses), on the app's `VeraApiClient` so the token, if any, is attached by `OktaAuthTokenProvider`. Only a `401 Unauthorized` (from either call) counts as "sign-in required"; success, other errors and network failures proceed to the waiting room as before.
 4. On `401` the landing screen shows `AuthenticationRequiredSheet` (same sheet and test tags as the top-bar sign-in). A successful browser sign-in continues to the waiting room for the room the user picked; dismissing the sheet keeps them on the landing screen.
 
 ### Session persistence & security
@@ -161,6 +161,23 @@ Rather than forcing every user to sign in up front (which would break backends w
 - Tokens are stored by the Okta SDK in an **encrypted Room database** on device; the session is restored on app start (`restoreSession()`), so users stay signed in across restarts.
 - Token storage files are excluded from Android Auto Backup and device-to-device transfer (`app/src/main/res/xml/backup_rules.xml` and `data_extraction_rules.xml`).
 - Sign-out removes the stored credential.
+
+## Getting a token from the command line
+
+`scripts/okta-token.sh` signs in with the app's own Okta client (same `OKTA_*` values from the environment or `local.properties`) and gives you a real access token, without the app:
+
+```bash
+scripts/okta-token.sh token     # print an access token
+scripts/okta-token.sh check     # POST $API_URL/v2/createSession without and with the token
+scripts/okta-token.sh inject    # restart the debug app on the connected device, signed in with it
+scripts/okta-token.sh logout    # delete the cached token
+```
+
+Sign-in is authorization code + PKCE against `OKTA_SIGN_IN_REDIRECT_URI`, the redirect URI the app already registers. The script opens the browser and waits up to 5 minutes for it to land on that URI with `?code=...`. On macOS it reads the URL from the open tabs of Chrome, Brave or Safari and closes that tab, so the sign-in finishes on its own. The first time, macOS asks you to allow the terminal to control the browser (System Settings > Privacy & Security > Automation). With other browsers or operating systems, copy the URL from the address bar and paste it into the terminal.
+
+The token is cached in `~/.cache/vonage-video-android/okta-token.json` (mode `600`). When it expires, the script uses the refresh token if Okta issued one. Okta only issues one when the Refresh Token grant is enabled on the app and `offline_access` is in the scope. Otherwise it opens the browser sign-in again.
+
+`inject` passes the token as the `e2eAccessToken` launch extra (`--package` defaults to `com.vonage.android.debug`). Like the other [E2E hooks](#testing), it only works in builds with `E2E_HOOKS_ENABLED` and `allowAuthentication: true`. The app then starts signed in, shows the token's `sub` claim as the user name, and sends the token on every backend request. The token only lives in memory: signing out drops it, and the next normal launch starts signed out. Requires `curl`, `jq` and `openssl`, plus `adb` for `inject`.
 
 ## Extending with additional providers
 
@@ -178,10 +195,44 @@ The contract in `src/main` is provider-agnostic (`VonageOktaAuth`, `AuthState`, 
 
 The Maestro flow `.maestro/flows/auth-required-create-join-room.yaml` covers the signed-out Create / Join case and runs with the rest of the suite. It launches the app with the `e2eForceAuthRequired` argument, which makes `E2eForceUnauthorizedInterceptor` answer signed-out `POST v2/createSession` requests with a local `401` — so the flow passes whether or not the backend middleware is active, and the other flows (launched without the argument) keep hitting the real backend.
 
-The Maestro CI workflow always builds with `allowAuthentication: true` (it overrides the committed default before generating the config), so this flow runs on every E2E run. The other flows are unaffected: the backend does not enforce authentication for them, and they are launched without the argument. Locally, enable the flag before running this flow.
+The Maestro CI workflow always builds with `allowAuthentication: true` (it overrides the committed default before generating the config), so this flow runs on every E2E run. Locally, enable the flag before running this flow.
 
 `.maestro/flows/auth-login-logout.yaml` covers sign-in and sign-out from the top-bar button. It passes `e2eFakeSignIn`, which swaps the Okta browser step for `FakeBrowserSignInProvider` (instant success as "E2E Test User", token kept in memory), so they need no Okta tenant, credentials or App Link verification. The Okta hosted page and the redirect back to the app are therefore not covered by E2E tests.
 
 > These launch-argument hooks are only honoured when `BuildConfig.E2E_HOOKS_ENABLED` is set: always in debug builds, and in release only when built with `-Pvonage.e2eHooks=true` (the Maestro CI build). Store release builds ignore them.
 
 Compose test tags on the auth UI (`auth-button`, `auth-sign-in-screen`, `auth-sign-in-provider-okta`, `auth-account-menu`, `auth-sign-out-button`, …) are aligned with the iOS accessibility identifiers so Maestro E2E flows can be shared across platforms.
+
+### CI against a backend that requires sign-in
+
+CI has no user to sign in with Okta, so the Maestro (`maestro.yml`) and memory-profiling (`memory-profiling.yml`) jobs don't use the deployed backend. Each job runs its own VERA backend with `AUTH_ENABLED=true` on the runner, against `local-oidc`, the test OIDC provider from [vonage-video-react-app](https://github.com/Vonage/vonage-video-react-app) (the web repo's `auth-e2e` job does the same):
+
+```
+GitHub runner
+ |- local-oidc     :3346   issues and introspects test tokens
+ |- VERA backend   :3345   AUTH_ENABLED=true, real Vonage Video sessions
+ '- Android emulator
+       '- app built with API_URL=http://10.0.2.2:3345 and allowAuthentication: true,
+          launched with e2eAccessToken=<local-oidc token>
+```
+
+- [`.github/actions/local-auth-backend`](../.github/actions/local-auth-backend/action.yml) checks out the backend at a pinned commit (`ref` input; bump it to pick up backend changes), installs it, starts both servers and outputs `api-url` and a masked `access-token`.
+- [`scripts/local-auth-backend.sh`](../scripts/local-auth-backend.sh) does the work: `start`, `token` (authorization code + PKCE against `local-oidc`), `check` (`401` without a token, `200` with one, before any test runs) and `stop`. The secrets that sign session keys and cookies are generated per run.
+- Room flows pass the token as `e2eAccessToken: ${E2E_ACCESS_TOKEN || ""}`, so they start signed in. The two auth flows above don't: they need a signed-out start. `tools/profiling/memory-cycles.sh` passes `E2E_ACCESS_TOKEN` with `am start`.
+- The backend needs a Vonage application to create sessions: repository secrets `VONAGE_APP_ID` and `VONAGE_PRIVATE_KEY`.
+- `android:usesCleartextTraffic` follows the `API_URL` scheme: `true` only for an `http://` URL like this one, `false` for `https://`.
+
+The trade-off: these jobs no longer exercise the deployed dev backend. Backend logs are uploaded as artifacts when a job fails.
+
+To run the same setup locally against an emulator (needs node 22 and pnpm):
+
+```bash
+git clone git@github.com:Vonage/vonage-video-react-app.git ../vonage-video-react-app
+(cd ../vonage-video-react-app && pnpm install --ignore-scripts --frozen-lockfile)
+export VERA_DIR=../vonage-video-react-app VONAGE_APP_ID=... VONAGE_PRIVATE_KEY="$(cat private.key)"
+scripts/local-auth-backend.sh start && scripts/local-auth-backend.sh check
+# Build with API_URL=http://10.0.2.2:3345 and authSettings.allowAuthentication = true, install, then:
+maestro test --env APP_ID=com.vonage.android.debug --env ROOM_NAME=my-room \
+  --env E2E_ACCESS_TOKEN="$(scripts/local-auth-backend.sh token)" .maestro/flows
+scripts/local-auth-backend.sh stop
+```

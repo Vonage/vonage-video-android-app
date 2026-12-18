@@ -10,6 +10,7 @@ import com.vonage.android.kotlin.sdk.VonageCaptureResolution
 import com.vonage.android.kotlin.sdk.VonagePublisherConfig
 import com.vonage.android.kotlin.sdk.VonageScreenShareConfig
 import com.vonage.android.kotlin.sdk.VonageSdkFactory
+import com.vonage.android.kotlin.model.CameraType
 import com.vonage.android.kotlin.model.CaptureFrameRate
 import com.vonage.android.kotlin.model.CaptureResolution
 import com.vonage.android.kotlin.model.DegradationPreference.NOT_SET
@@ -18,6 +19,7 @@ import com.vonage.android.kotlin.model.PublisherConfig
 import com.vonage.android.kotlin.model.PublisherState
 import com.vonage.android.kotlin.model.VideoBitratePreset.DEFAULT
 import com.vonage.android.kotlin.model.VideoEffect
+import com.vonage.android.kotlin.model.toVonageCameraFacing
 import com.vonage.android.kotlin.model.toVonageBitratePreset
 import com.vonage.android.kotlin.model.toVonageDegradationPref
 import com.vonage.android.kotlin.model.toVonageVideoCodec
@@ -51,6 +53,7 @@ class PublisherFactory(
             vonagePublisher,
             captureInfoLabel = buildCaptureInfoLabel(context),
             initialVideoEffect = effect,
+            initialCamera = initialCamera(),
         )
         if (effect is VideoEffect.BackgroundImage) {
             vonagePublisher.applyBackgroundImage(effect.imagePath)
@@ -67,6 +70,7 @@ class PublisherFactory(
             vonagePublisher = vonagePublisher,
             captureInfoLabel = buildCaptureInfoLabel(context),
             initialVideoEffect = effect,
+            initialCamera = initialCamera(),
         )
         publisherHolder = VeraPublisherHolder(publisher = vonagePublisher)
         if (effect is VideoEffect.BackgroundImage) {
@@ -84,7 +88,6 @@ class PublisherFactory(
             context,
             VonageScreenShareConfig(name = name, mediaProjection = mediaProjection),
         )
-        publisherHolder?.screenPublisher = vonagePublisher
         return PublisherState(
             publisherId = PUBLISHER_SCREEN_ID,
             vonagePublisher = vonagePublisher,
@@ -109,7 +112,7 @@ class PublisherFactory(
             publishVideo = config?.publishVideo ?: true,
             publishAudio = config?.publishAudio ?: true,
             blurLevel = videoEffectToVonageBlurLevel(config?.initialVideoEffect),
-            cameraIndex = config?.cameraIndex ?: DEFAULT_CAMERA_INDEX,
+            cameraFacing = initialCamera().toVonageCameraFacing(),
             captureResolution = config?.captureResolution?.toVonageCaptureResolution(),
             captureFrameRate = (config?.captureFrameRate ?: CaptureFrameRate.FPS_15).toVonageCaptureFrameRate(),
             preferredVideoCodecOrder = config?.preferredVideoCodecOrder?.map { it.toVonageVideoCodec() },
@@ -123,6 +126,11 @@ class PublisherFactory(
             audioBitrate = config?.audioBitrate,
             allowAudioCaptureWhileMuted = true,
         )
+    }
+
+    private fun initialCamera(): CameraType = when (currentConfig?.camera) {
+        CameraType.BACK -> CameraType.BACK
+        else -> CameraType.FRONT
     }
 
     @Suppress("MagicNumber")
@@ -149,7 +157,6 @@ class PublisherFactory(
 
     companion object {
         private const val TAG = "PublisherFactory"
-        private const val DEFAULT_CAMERA_INDEX = 1
     }
 }
 

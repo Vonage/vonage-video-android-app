@@ -17,7 +17,7 @@ data class VonagePublisherConfig(
     val publishVideo: Boolean = true,
     val publishAudio: Boolean = true,
     val blurLevel: VonageBlurLevel = VonageBlurLevel.NONE,
-    val cameraIndex: Int = 1,
+    val cameraFacing: VonageCameraFacing = VonageCameraFacing.FRONT,
     val captureResolution: VonageCaptureResolution? = null,
     val captureFrameRate: VonageCaptureFrameRate = VonageCaptureFrameRate.FPS_15,
     val preferredVideoCodecOrder: List<VonageVideoCodec>? = null,
@@ -31,6 +31,15 @@ data class VonagePublisherConfig(
     val audioBitrate: Int? = null,
     val allowAudioCaptureWhileMuted: Boolean = true,
 )
+
+/**
+ * Which way the camera faces. Used instead of a camera index because the order of
+ * cameras reported by the device is not the same on every device.
+ */
+enum class VonageCameraFacing {
+    FRONT,
+    BACK,
+}
 
 /**
  * Configuration for creating a screen share publisher.

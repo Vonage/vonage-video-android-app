@@ -6,6 +6,8 @@ appId: ${APP_ID}
 
 - launchApp:
     clearState: true
+    arguments:
+      e2eAccessToken: ${E2E_ACCESS_TOKEN || ""}
     permissions:
       all: allow
 

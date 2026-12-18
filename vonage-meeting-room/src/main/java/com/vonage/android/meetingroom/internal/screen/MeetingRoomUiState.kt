@@ -8,8 +8,8 @@ import com.vonage.android.fx.ui.VideoBackgroundItem
 import com.vonage.android.kotlin.model.CallFacade
 import com.vonage.android.meetingroom.api.MeetingRoomFeature
 import com.vonage.android.meetingroom.api.MeetingRoomLayoutMode
-import com.vonage.android.meetingroom.internal.screen.audio.AudioDevicesState
 import com.vonage.android.screensharing.ScreenSharingState
+import com.vonage.audioselector.AudioDevicesState
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 
@@ -26,6 +26,8 @@ internal data class MeetingRoomUiState(
     val isLoading: Boolean = false,
     val isError: Boolean = false,
     val errorMessage: String? = null,
+    /** The session key from `createSession` had already expired, so the room was never joined. */
+    val isSessionKeyExpired: Boolean = false,
     val isEndCall: Boolean = false,
     val layoutType: CallLayoutType = CallLayoutType.ADAPTIVE_GRID,
     val allowMicrophoneControl: Boolean = true,

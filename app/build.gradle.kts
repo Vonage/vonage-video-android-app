@@ -11,10 +11,16 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.play.publisher)
     alias(libs.plugins.stability.analyzer)
+    alias(libs.plugins.androidx.baselineprofile)
     id("com.vonage.json-config")
 }
 
-val isReleaseBuild = gradle.startParameter.taskNames.any { it.contains("Release", ignoreCase = true) }
+// Baseline profile tasks build the plugin's nonMinifiedRelease/benchmarkRelease variants, which have
+// no google-services.json, so they must not trigger the Firebase plugins.
+val isReleaseBuild = gradle.startParameter.taskNames.any { task ->
+    task.contains("Release", ignoreCase = true) &&
+        listOf("BaselineProfile", "Benchmark", "NonMinified").none { task.contains(it, ignoreCase = true) }
+}
 if (isReleaseBuild) {
     apply(plugin = "com.google.gms.google-services")
     apply(plugin = "com.google.firebase.crashlytics")
@@ -44,8 +50,8 @@ android {
         targetSdk = libs.versions.targetSdk.get().toInt()
         // NOTE: The following versionCode and versionName are placeholders.
         // Actual values are set dynamically by the GitHub Actions workflow during CI/CD.
-        versionCode = 150
-        versionName = "1.5.0"
+        versionCode = 160
+        versionName = "1.6.0"
 
         testInstrumentationRunner = "com.vonage.android.HiltTestRunner"
         testInstrumentationRunnerArguments["clearPackageData"] = "true"
@@ -55,9 +61,23 @@ android {
 
         // Set up base API URL
         val baseApiUrl = configProps.getProperty("vonage.baseApiUrl", "")
-        buildConfigField("String", "BASE_API_URL", "\"$baseApiUrl\"")
-        // App Link filters match on the bare authority, so strip the scheme and any path.
-        manifestPlaceholders["hostName"] = baseApiUrl.substringAfter("://").substringBefore("/")
+        buildConfigField("String", "API_URL", "\"$baseApiUrl\"")
+        // App Link filters match on the bare host, so strip the scheme, any path and any port.
+        manifestPlaceholders["hostName"] = baseApiUrl.substringAfter("://").substringBefore("/").substringBefore(":")
+        // Cleartext is only allowed when the backend itself is plain HTTP, e.g. the local backend the
+        // CI E2E jobs run on http://10.0.2.2 (scripts/local-auth-backend.sh). An https URL keeps it off.
+        manifestPlaceholders["usesCleartextTraffic"] = baseApiUrl.startsWith("http://").toString()
+
+        // Default capture resolution: the SDK only offers fixed presets. Other values fall back to
+        // 640x480 at runtime (Config.parseCaptureResolution), matching iOS.
+        val supportedResolutions = setOf("352x288", "640x480", "1280x720", "1920x1080")
+        val defaultResolution = configProps.getProperty("vonage.video.default_resolution", "640x480")
+        if (defaultResolution !in supportedResolutions) {
+            logger.warn(
+                "w: videoSettings.defaultResolution '$defaultResolution' is not supported on Android; " +
+                    "using 640x480. Supported: ${supportedResolutions.joinToString()}"
+            )
+        }
 
         // Chat feature
         val chatProperty = configProps.getProperty("vonage.meetingRoom.allow_chat", "true")
@@ -251,7 +271,6 @@ dependencies {
     implementation(project(":vonage-meeting-room"))
     implementation(project(":vonage-video-ui-compose"))
     implementation(project(":vonage-video-core"))
-    implementation(project(":vonage-video-shared"))
     implementation(project(":vonage-feature-chat"))
     implementation(project(":vonage-feature-archiving"))
     implementation(project(":vonage-feature-screensharing"))
@@ -263,6 +282,7 @@ dependencies {
     implementation(project(":vonage-feature-settings"))
     implementation(project(":vonage-audio-selector"))
     implementation(project(":vonage-android-logger"))
+    implementation(project(":vonage-vera-api-client"))
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.activity.compose)
@@ -275,10 +295,7 @@ dependencies {
     implementation(libs.androidx.navigation.runtime.android)
     implementation(libs.androidx.navigation.compose)
     implementation(libs.androidx.hilt.navigation.compose)
-    implementation(libs.retrofit)
     implementation(libs.okhttp)
-    implementation(libs.converter.kotlinx.serialization)
-    implementation(libs.logging.interceptor)
     implementation(libs.androidx.adaptive)
     implementation(libs.androidx.adaptive.layout)
     implementation(libs.androidx.adaptive.navigation)
@@ -287,6 +304,8 @@ dependencies {
     implementation(libs.kotlinx.collections.immutable)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.androidx.material.icons.extended)
+    implementation(libs.androidx.profileinstaller)
+    baselineProfile(project(":baselineprofile"))
     ksp(libs.hilt.android.compiler)
     // InApp Updates
     implementation(libs.app.update)
@@ -321,6 +340,7 @@ dependencies {
     kspAndroidTest(libs.hilt.android.compiler)
 
     debugImplementation(libs.leakcanary.android)
+    debugImplementation(libs.androidx.metrics.performance)
     debugImplementation(libs.androidx.ui.tooling)
     debugImplementation(libs.androidx.ui.test.manifest)
 }

@@ -1,5 +1,6 @@
 package com.vonage.android.meetingroom.internal.viewmodel
 
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import app.cash.turbine.test
@@ -25,7 +26,6 @@ import com.vonage.android.meetingroom.api.SessionKeyHolder
 import com.vonage.android.meetingroom.internal.container.MeetingRoomContainer
 import com.vonage.android.meetingroom.internal.screen.CallLayoutType
 import com.vonage.android.meetingroom.internal.screen.MeetingRoomUiState
-import com.vonage.android.meetingroom.internal.screen.audio.MeetingRoomAudioDevicesHandler
 import com.vonage.android.meetingroom.internal.service.MeetingRoomForegroundServiceHandler
 import com.vonage.android.meetingroom.internal.service.MeetingRoomForegroundServiceHandler.CallAction
 import com.vonage.android.meetingroom.internal.util.ActivityContextHolder
@@ -33,8 +33,10 @@ import com.vonage.android.screensharing.ScreenSharingState
 import com.vonage.android.screensharing.VonageScreenSharing
 import com.vonage.android.settings.CallSettingsHolder
 import com.vonage.android.settings.PublisherPreferences
-import com.vonage.android.shared.session.SessionInfo
-import com.vonage.android.shared.session.SessionRepository
+import com.vonage.android.vera.api.session.SessionInfo
+import com.vonage.android.vera.api.session.SessionApi
+import com.vonage.audioselector.AudioDevicesHandler
+import com.vonage.audioselector.AudioDevicesState
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -67,14 +69,14 @@ class MeetingRoomViewModelTest {
     private val context: Context = mockk(relaxed = true)
     private val container: MeetingRoomContainer = mockk(relaxed = true)
     private val prebuilt: MeetingRoomPrebuilt = mockk(relaxed = true)
-    private val sessionRepository: SessionRepository = mockk()
+    private val sessionApi: SessionApi = mockk()
     private val vonageArchiving: VonageArchiving = mockk(relaxed = true)
     private val vonageCaptions: VonageCaptions = mockk(relaxed = true)
     private val vonageScreenSharing: VonageScreenSharing = mockk(relaxed = true)
     private val videoClient: VonageVideoClient = mockk(relaxed = true)
-    private val audioDevicesStateMock = mockk<com.vonage.android.meetingroom.internal.screen.audio.AudioDevicesState>(relaxed = true)
+    private val audioDevicesStateMock = mockk<AudioDevicesState>(relaxed = true)
     private val callSettingsHolder: CallSettingsHolder = CallSettingsHolder()
-    private val audioDevicesHandler: MeetingRoomAudioDevicesHandler = mockk(relaxed = true) {
+    private val audioDevicesHandler: AudioDevicesHandler = mockk(relaxed = true) {
         every { audioDevicesState } returns audioDevicesStateMock
     }
     private val foregroundServiceHandler: MeetingRoomForegroundServiceHandler = mockk(relaxed = true) {
@@ -96,7 +98,7 @@ class MeetingRoomViewModelTest {
     @BeforeEach
     fun setUp() {
         every { container.prebuilt } returns prebuilt
-        every { container.sessionRepository } returns sessionRepository
+        every { container.sessionApi } returns sessionApi
         every { container.vonageArchiving } returns vonageArchiving
         every { container.vonageCaptions } returns vonageCaptions
         every { container.vonageScreenSharing } returns vonageScreenSharing
@@ -170,7 +172,7 @@ class MeetingRoomViewModelTest {
     @Test
     fun `given viewmodel when initialize fails then returns error state`() = runTest {
         sessionKeyHolder.sessionKey = "stale-key"
-        coEvery { sessionRepository.getSession(ANY_ROOM_NAME) } returns Result.failure(Exception("Empty response"))
+        coEvery { sessionApi.getSession(ANY_ROOM_NAME) } returns Result.failure(Exception("Empty response"))
 
         sut.setup(context)
         testScheduler.advanceUntilIdle()
@@ -185,7 +187,16 @@ class MeetingRoomViewModelTest {
 
     @Test
     fun `given viewmodel when initialize then create foreground service`() {
-        verify { foregroundServiceHandler.startForegroundService(ANY_ROOM_NAME) }
+        verify { foregroundServiceHandler.startForegroundService(ANY_ROOM_NAME, null) }
+    }
+
+    @Test
+    fun `given host activity when initialize then foreground service returns to it`() {
+        val hostActivity: ComponentName = mockk()
+
+        MeetingRoomViewModel(container, hostActivity)
+
+        verify { foregroundServiceHandler.startForegroundService(ANY_ROOM_NAME, hostActivity) }
     }
 
     // endregion
@@ -718,7 +729,7 @@ class MeetingRoomViewModelTest {
 
     @Test
     fun `given viewmodel when connection fails then sets error state`() = runTest {
-        coEvery { sessionRepository.getSession(ANY_ROOM_NAME) } returns Result.failure(Exception("Network error"))
+        coEvery { sessionApi.getSession(ANY_ROOM_NAME) } returns Result.failure(Exception("Network error"))
 
         sut.setup(context)
         testScheduler.advanceUntilIdle()
@@ -730,7 +741,7 @@ class MeetingRoomViewModelTest {
 
     @Test
     fun `given viewmodel when SessionEvent Disconnected then endCall is invoked`() = runTest {
-        coEvery { sessionRepository.getSession(ANY_ROOM_NAME) } returns buildSuccessSessionResponse()
+        coEvery { sessionApi.getSession(ANY_ROOM_NAME) } returns buildSuccessSessionResponse()
         val mockCall: CallFacade = mockk(relaxed = true) {
             every { publisher } returns MutableStateFlow<PublisherState?>(null)
             every { participantsCount } returns MutableStateFlow(0)
@@ -749,7 +760,7 @@ class MeetingRoomViewModelTest {
     @Test
     fun `given viewmodel when SessionEvent Error then sets error state with message`() = runTest {
         val vonageError = VonageError(code = 1, message = "Session error")
-        coEvery { sessionRepository.getSession(ANY_ROOM_NAME) } returns buildSuccessSessionResponse()
+        coEvery { sessionApi.getSession(ANY_ROOM_NAME) } returns buildSuccessSessionResponse()
         val mockCall: CallFacade = mockk(relaxed = true) {
             every { publisher } returns MutableStateFlow<PublisherState?>(null)
             every { participantsCount } returns MutableStateFlow(0)
@@ -852,7 +863,7 @@ class MeetingRoomViewModelTest {
             every { isMicEnabled } returns MutableStateFlow(true)
             every { isCameraEnabled } returns MutableStateFlow(true)
         }
-        coEvery { sessionRepository.getSession(ANY_ROOM_NAME) } returns buildSuccessSessionResponse()
+        coEvery { sessionApi.getSession(ANY_ROOM_NAME) } returns buildSuccessSessionResponse()
         val mockCall = mockk<CallFacade>(relaxed = true) {
             every { publisher } returns MutableStateFlow<PublisherState?>(mockPublisher)
             every { participantsCount } returns MutableStateFlow(0)
@@ -879,7 +890,7 @@ class MeetingRoomViewModelTest {
             every { isMicEnabled } returns MutableStateFlow(true)
             every { isCameraEnabled } returns MutableStateFlow(true)
         }
-        coEvery { sessionRepository.getSession(ANY_ROOM_NAME) } returns buildSuccessSessionResponse()
+        coEvery { sessionApi.getSession(ANY_ROOM_NAME) } returns buildSuccessSessionResponse()
         val mockCall = mockk<CallFacade>(relaxed = true) {
             every { publisher } returns MutableStateFlow<PublisherState?>(mockPublisher)
             every { participantsCount } returns MutableStateFlow(0)
@@ -910,7 +921,7 @@ class MeetingRoomViewModelTest {
         every { prebuilt.foregroundServiceEnabled } returns false
         MeetingRoomViewModel(container)
         testScheduler.advanceUntilIdle()
-        verify(exactly = 0) { freshHandler.startForegroundService(any()) }
+        verify(exactly = 0) { freshHandler.startForegroundService(any(), any()) }
     }
 
     @Test
@@ -937,7 +948,7 @@ class MeetingRoomViewModelTest {
     // region Helpers
 
     private fun givenMockCall(): CallFacade {
-        coEvery { sessionRepository.getSession(ANY_ROOM_NAME) } returns buildSuccessSessionResponse()
+        coEvery { sessionApi.getSession(ANY_ROOM_NAME) } returns buildSuccessSessionResponse()
         val mockCall = buildMockCall()
         every { videoClient.initializeSession(any(), any(), any()) } returns mockCall
         return mockCall

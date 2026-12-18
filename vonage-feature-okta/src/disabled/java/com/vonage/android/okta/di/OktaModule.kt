@@ -11,5 +11,6 @@ object OktaModule {
         @Suppress("UNUSED_PARAMETER") context: Context,
         @Suppress("UNUSED_PARAMETER") config: OktaConfig,
         @Suppress("UNUSED_PARAMETER") isFakeSignInEnabled: () -> Boolean = { false },
+        @Suppress("UNUSED_PARAMETER") injectedAccessToken: () -> String? = { null },
     ): VonageOktaAuth = DisabledVonageOktaAuth()
 }

@@ -46,7 +46,7 @@ import com.vonage.android.screen.waiting.WaitingRoomTestTags.CAMERA_BUTTON_TAG
 import com.vonage.android.screen.waiting.WaitingRoomTestTags.MIC_BUTTON_TAG
 import com.vonage.android.screen.waiting.WaitingRoomTestTags.USER_INITIALS_TAG
 import com.vonage.android.screen.waiting.WaitingRoomTestTags.VOLUME_INDICATOR_TAG
-import com.vonage.android.shared.buildTestTag
+import com.vonage.android.compose.util.buildTestTag
 
 @Composable
 fun VideoPreviewContainer(
@@ -103,7 +103,7 @@ internal fun VideoControlPanel(
 ) {
     val isCameraEnabled by publisher.isCameraEnabled.collectAsStateWithLifecycle()
     val isMicEnabled by publisher.isMicEnabled.collectAsStateWithLifecycle()
-    val audioLevel by publisher.audioLevel.collectAsStateWithLifecycle()
+    val audioLevel = publisher.audioLevel.collectAsStateWithLifecycle()
     val videoEffect by publisher.videoEffect.collectAsStateWithLifecycle()
 
     Box(
@@ -114,7 +114,7 @@ internal fun VideoControlPanel(
         Box(modifier = Modifier.align(Alignment.CenterStart)) {
             MicVolumeIndicator(
                 isMicEnabled = isMicEnabled,
-                audioLevel = audioLevel,
+                audioLevel = { audioLevel.value },
             )
         }
 
@@ -170,7 +170,7 @@ internal fun VideoControlPanel(
 @Composable
 private fun MicVolumeIndicator(
     isMicEnabled: Boolean,
-    audioLevel: Float,
+    audioLevel: () -> Float,
 ) {
     if (isMicEnabled) {
         AudioVolumeIndicator(

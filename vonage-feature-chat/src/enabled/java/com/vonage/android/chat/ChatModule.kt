@@ -6,8 +6,8 @@ import com.vonage.android.kotlin.signal.ChatSignalPlugin
 
 object ChatModule {
 
-    fun provideChatFeature(): ChatFeature =
-        EnabledChatFeature()
+    fun provideChatFeature(context: Context): ChatFeature =
+        EnabledChatFeature(context.applicationContext)
 
     fun provideChatSignalPlugin(context: Context): ChatSignalPlugin {
         val applicationContext = context.applicationContext
