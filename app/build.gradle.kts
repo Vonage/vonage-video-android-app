@@ -319,6 +319,11 @@ dependencies {
     // Vonage Video Android SDK, needed to customize Audio Device
     implementation(libs.vonage.android.sdk)
 
+    constraints {
+        // The Video SDK and Firebase still pull guava 31.1-android, which has known CVEs.
+        implementation(libs.guava)
+    }
+
     testImplementation(kotlin("test"))
     testImplementation(libs.junit)
     testImplementation(libs.junit.jupiter.params)
