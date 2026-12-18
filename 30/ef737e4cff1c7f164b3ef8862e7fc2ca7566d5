@@ -1,0 +1,22 @@
+.claude/skills/feature-flag/SKILL.md
+  h_25498f8d57a266 3,23
+README.md
+  h_25498f8d57a266 121
+build-tools/gradle-config-plugin/src/main/kotlin/com/vonage/gradle/ConfigPropertiesGenerator.kt
+  h_25498f8d57a266 10,45-47,73
+build-tools/gradle-config-plugin/src/main/kotlin/com/vonage/gradle/tasks/GenerateConfigTask.kt
+  h_25498f8d57a266 62
+docs/CONFIG-SYSTEM.md
+  h_25498f8d57a266 135-140
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "30ef737e4cff1c7f164b3ef8862e7fc2ca7566d5",
+  "prompts": {},
+  "humans": {
+    "h_25498f8d57a266": {
+      "author": "Manuel Vera <manuel.veranieto@vonage.com>"
+    }
+  }
+}

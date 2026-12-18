@@ -1,0 +1,29 @@
+build-tools/gradle-config-plugin/src/main/kotlin/com/vonage/gradle/ConfigPropertiesGenerator.kt
+  s_5822d5c9ef0c06::t_0905f9ef775844 82,89-90,99-162
+  s_5822d5c9ef0c06::t_4494d6936624a0 163
+build-tools/gradle-config-plugin/src/test/kotlin/com/vonage/gradle/ConfigPropertiesGeneratorTest.kt
+  s_5822d5c9ef0c06::t_53deadd3ee1658 53-56
+  s_5822d5c9ef0c06::t_4369878ab36a3f 50-52
+  s_5822d5c9ef0c06::t_6033b5e127bc07 57-59
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "b1ef3afad0adb3ea01016e16a37b4918b95a4013",
+  "prompts": {},
+  "humans": {
+    "h_25498f8d57a266": {
+      "author": "Manuel Vera <manuel.veranieto@vonage.com>"
+    }
+  },
+  "sessions": {
+    "s_5822d5c9ef0c06": {
+      "agent_id": {
+        "tool": "kiro",
+        "id": "sess_c27b6556-8cfd-4a17-8af4-cdd977e2a21c",
+        "model": "auto"
+      },
+      "human_author": "Manuel Vera <manuel.veranieto@vonage.com>"
+    }
+  }
+}

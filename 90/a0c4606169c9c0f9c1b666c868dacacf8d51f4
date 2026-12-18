@@ -1,0 +1,24 @@
+vonage-meeting-room/src/test/java/com/vonage/android/meetingroom/internal/viewmodel/MeetingRoomViewModelPublisherSettingsTest.kt
+  s_c5e0f1891db222::t_f6d06ef7074a5e 1-99
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "90a0c4606169c9c0f9c1b666c868dacacf8d51f4",
+  "prompts": {},
+  "humans": {
+    "h_25498f8d57a266": {
+      "author": "Manuel Vera <manuel.veranieto@vonage.com>"
+    }
+  },
+  "sessions": {
+    "s_c5e0f1891db222": {
+      "agent_id": {
+        "tool": "kiro",
+        "id": "sess_468c6632-9916-4fac-bbad-4493f55ceb7e",
+        "model": "auto"
+      },
+      "human_author": "Manuel Vera <manuel.veranieto@vonage.com>"
+    }
+  }
+}

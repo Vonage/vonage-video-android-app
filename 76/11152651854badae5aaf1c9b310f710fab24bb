@@ -1,0 +1,37 @@
+app/src/main/java/com/vonage/android/screen/waiting/WaitingRoomViewModel.kt
+  s_52c473fbbe6626::t_4461243d83da0d 67-71
+app/src/test/java/com/vonage/android/data/storage/DataStoreCallSettingsStorageTest.kt
+  s_52c473fbbe6626::t_b937546b015778 110,122-137
+  s_52c473fbbe6626::t_74dca342b24a4f 138
+app/src/test/java/com/vonage/android/config/GetConfigTest.kt
+  s_52c473fbbe6626::t_cb04d65c48ada7 123-125
+app/src/main/java/com/vonage/android/config/Config.kt
+  s_52c473fbbe6626::t_7a69244b4a78e2 89-91,98
+.claude/skills/configure/SKILL.md
+  s_52c473fbbe6626::t_5261f6b79fca9b 49
+app/build.gradle.kts
+  s_52c473fbbe6626::t_009127b212a49c 68-69,72-76
+docs/CONFIGURATION.md
+  s_52c473fbbe6626::t_60073f49ff24da 46
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "7611152651854badae5aaf1c9b310f710fab24bb",
+  "prompts": {},
+  "humans": {
+    "h_25498f8d57a266": {
+      "author": "Manuel Vera <manuel.veranieto@vonage.com>"
+    }
+  },
+  "sessions": {
+    "s_52c473fbbe6626": {
+      "agent_id": {
+        "tool": "kiro",
+        "id": "sess_ef2de8a6-53e3-4bf4-b8dd-ea22e5f1a688",
+        "model": "auto"
+      },
+      "human_author": "Manuel Vera <manuel.veranieto@vonage.com>"
+    }
+  }
+}

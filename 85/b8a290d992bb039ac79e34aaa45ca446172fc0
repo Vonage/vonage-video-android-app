@@ -1,0 +1,18 @@
+build-tools/gradle-config-plugin/src/main/resources/android-config-defaults.json
+  h_25498f8d57a266 26,32
+build-tools/gradle-config-plugin/src/test/kotlin/com/vonage/gradle/ConfigPropertiesGeneratorTest.kt
+  h_25498f8d57a266 77-78
+docs/CONFIGURATION.md
+  h_25498f8d57a266 64,70
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "85b8a290d992bb039ac79e34aaa45ca446172fc0",
+  "prompts": {},
+  "humans": {
+    "h_25498f8d57a266": {
+      "author": "Manuel Vera <manuel.veranieto@vonage.com>"
+    }
+  }
+}

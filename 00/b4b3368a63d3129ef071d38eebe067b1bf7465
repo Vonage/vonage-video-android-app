@@ -1,0 +1,18 @@
+vonage-audio-selector/src/main/java/com/vonage/audioselector/DeadObjectRecovery.kt
+  h_25498f8d57a266 17
+vonage-audio-selector/src/main/java/com/vonage/audioselector/VeraAudioDevice.kt
+  h_25498f8d57a266 267-268,291,295-296,298-299,400-401,424,455,459-460,462-464
+vonage-audio-selector/src/test/java/com/vonage/audioselector/VeraAudioDeviceTest.kt
+  h_25498f8d57a266 16-17,98-135,176-178,198-205
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "00b4b3368a63d3129ef071d38eebe067b1bf7465",
+  "prompts": {},
+  "humans": {
+    "h_25498f8d57a266": {
+      "author": "Manuel Vera <manuel.veranieto@vonage.com>"
+    }
+  }
+}
