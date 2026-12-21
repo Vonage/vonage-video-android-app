@@ -10,15 +10,14 @@ on:
       - develop
   workflow_dispatch:
 
-# A newer run supersedes an in-flight one, even mid-publish.
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
   verify:
-    name: Unit Tests and Detekt
+    name: Unit Tests, Detekt and Snapshots
     runs-on: ubuntu-latest
+    # A newer run cancels an older one that is still verifying, so its publish is skipped.
+    concurrency:
+      group: ${{ github.workflow }}-verify
+      cancel-in-progress: true
     timeout-minutes: 45
     env:
       API_URL: ${{ secrets.BASE_API_URL }}
@@ -35,7 +34,7 @@ jobs:
       - uses: ./.github/actions/setup-java
 
       - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@748248ddd2a24f49513d8f472f81c3a07d4d50e1 # v4.4.4
 
       - name: Make gradlew executable
         run: chmod +x ./gradlew
@@ -50,10 +49,24 @@ jobs:
       - name: Verify snapshot tests
         run: ./gradlew :vonage-video-ui-compose:verifyRoborazziDebug
 
+      - name: Upload test reports
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: publish-verify-reports
+          path: |
+            app/build/reports/
+            build/reports/
+            vonage-video-ui-compose/build/reports
+
   publish:
     name: Build and Publish
     needs: verify
     runs-on: ubuntu-latest
+    # One shared Play Store target: never interrupt an upload, queue the newest run instead.
+    concurrency:
+      group: ${{ github.workflow }}-publish
+      cancel-in-progress: false
     timeout-minutes: 45
 
     steps:
@@ -65,7 +78,7 @@ jobs:
       - uses: ./.github/actions/setup-java
 
       - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@748248ddd2a24f49513d8f472f81c3a07d4d50e1 # v4.4.4
 
       - name: Make gradlew executable
         run: chmod +x ./gradlew
