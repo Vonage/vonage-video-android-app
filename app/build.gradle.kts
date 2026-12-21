@@ -39,9 +39,6 @@ if (localPropsFile.exists()) {
     localPropsFile.inputStream().use { localProps.load(it) }
 }
 
-// Store release signing comes from .sign/keystore.properties (written by publish-play-store.yml).
-// Without it, release packaging fails unless -Pvonage.debugSignedRelease=true opts in to the
-// committed debug key for non-store builds, such as the Maestro CI build.
 val keystorePropsFile = rootProject.file(".sign/keystore.properties")
 val requiredKeystoreKeys = listOf("keystore", "storePassword", "keyAlias", "keyPassword")
 val debugSignedRelease = providers.gradleProperty("vonage.debugSignedRelease").orNull.toBoolean()
@@ -262,8 +259,7 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            // Unset on error: the baseline profile build types then use the debug key, and
-            // checkReleaseSigning fails the release packaging tasks.
+            // Left null on error so the baseline profile build types fall back to the debug key.
             signingConfig = when {
                 releaseSigningError != null -> null
                 storeSigningConfigured -> signingConfigs.getByName("release")
@@ -396,8 +392,7 @@ tasks.matching { it.name.startsWith("ksp") }.configureEach {
     dependsOn("generateVonageConfig")
 }
 
-// Fail only when release packaging or Play publishing runs, so debug builds, tests, lint and IDE
-// sync still work. Play tasks upload from artifactDir without depending on bundleRelease.
+// Play tasks upload from artifactDir without depending on bundleRelease, so they need their own guard.
 fun failingTask(name: String, message: String?) = message?.let { msg ->
     tasks.register(name) {
         description = "Fails because release signing is missing or incomplete."

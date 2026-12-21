@@ -135,8 +135,6 @@ jobs:
         run: |
           # -Pvonage.e2eHooks=true enables the Maestro launch-argument hooks (fake 401, fake
           # Okta sign-in) in this release build only; store release builds ignore them.
-          # -Pvonage.debugSignedRelease=true signs it with the committed debug key, as CI has no
-          # release keystore.
           ./gradlew :app:assembleRelease -Pvonage.e2eHooks=true -Pvonage.debugSignedRelease=true --stacktrace
 
       - name: AVD cache
