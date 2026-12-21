@@ -14,7 +14,6 @@ jobs:
   verify:
     name: Unit Tests, Detekt and Snapshots
     runs-on: ubuntu-latest
-    # A newer run on the same branch cancels an older one still verifying, so its publish is skipped.
     concurrency:
       group: ${{ github.workflow }}-verify-${{ github.ref }}
       cancel-in-progress: true
@@ -69,7 +68,7 @@ jobs:
     name: Build and Publish
     needs: verify
     runs-on: ubuntu-latest
-    # One shared Play Store target: never interrupt an upload, queue the newest run instead.
+    # Never cancel an upload in progress; queue the newest run instead.
     concurrency:
       group: ${{ github.workflow }}-publish
       cancel-in-progress: false
