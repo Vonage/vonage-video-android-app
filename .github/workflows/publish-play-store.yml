@@ -11,9 +11,67 @@ on:
   workflow_dispatch:
 
 jobs:
+  verify:
+    name: Unit Tests, Detekt and Snapshots
+    runs-on: ubuntu-latest
+    concurrency:
+      group: ${{ github.workflow }}-verify-${{ github.ref }}
+      cancel-in-progress: true
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - uses: ./.github/actions/setup-java
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
+
+      - name: Make gradlew executable
+        run: chmod +x ./gradlew
+
+      - name: Enable Okta authentication
+        run: |
+          jq '.authSettings.allowAuthentication = true' app-config.json > app-config.tmp && mv app-config.tmp app-config.json
+
+      - name: Run unit tests and code quality checks
+        env:
+          API_URL: ${{ secrets.BASE_API_URL }}
+          OKTA_ISSUER_URL: ${{ secrets.OKTA_ISSUER_URL }}
+          OKTA_CLIENT_ID: ${{ secrets.OKTA_CLIENT_ID }}
+          OKTA_SIGN_IN_REDIRECT_URI: ${{ secrets.OKTA_SIGN_IN_REDIRECT_URI }}
+        run: ./gradlew koverXmlReportDebug detekt
+
+      - name: Verify snapshot tests
+        env:
+          API_URL: ${{ secrets.BASE_API_URL }}
+          OKTA_ISSUER_URL: ${{ secrets.OKTA_ISSUER_URL }}
+          OKTA_CLIENT_ID: ${{ secrets.OKTA_CLIENT_ID }}
+          OKTA_SIGN_IN_REDIRECT_URI: ${{ secrets.OKTA_SIGN_IN_REDIRECT_URI }}
+        run: ./gradlew :vonage-video-ui-compose:verifyRoborazziDebug
+
+      - name: Upload test reports
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: publish-verify-reports
+          overwrite: true
+          path: |
+            app/build/reports/
+            build/reports/
+            vonage-video-ui-compose/build/reports
+
   publish:
     name: Build and Publish
+    needs: verify
     runs-on: ubuntu-latest
+    # Never cancel an upload in progress; queue the newest run instead.
+    concurrency:
+      group: ${{ github.workflow }}-publish
+      cancel-in-progress: false
     timeout-minutes: 45
 
     steps:
@@ -25,7 +83,7 @@ jobs:
       - uses: ./.github/actions/setup-java
 
       - name: Setup Gradle
-        uses: gradle/gradle-build-action@v3
+        uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
 
       - name: Make gradlew executable
         run: chmod +x ./gradlew
