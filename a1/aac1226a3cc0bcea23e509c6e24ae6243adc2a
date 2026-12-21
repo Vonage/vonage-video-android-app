@@ -1,0 +1,28 @@
+app/src/test/java/com/vonage/android/data/UserRepositoryTest.kt
+  s_d6a3499476640b::t_e07d9d3fd551c8 4-6,9,11,18,20-23,26,30,35-91
+  s_d6a3499476640b::t_6e868af7e5dbae 92
+app/src/main/java/com/vonage/android/data/UserRepository.kt
+  s_d6a3499476640b::t_35493e12cce9a4 4-6,11,17,20,23-30
+  s_d6a3499476640b::t_5acf952f7af412 18-19,22
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a1aac1226a3cc0bcea23e509c6e24ae6243adc2a",
+  "prompts": {},
+  "humans": {
+    "h_25498f8d57a266": {
+      "author": "Manuel Vera <manuel.veranieto@vonage.com>"
+    }
+  },
+  "sessions": {
+    "s_d6a3499476640b": {
+      "agent_id": {
+        "tool": "kiro",
+        "id": "sess_fd9432f7-d641-41c2-b36f-caaaa12fc1c8",
+        "model": "auto"
+      },
+      "human_author": null
+    }
+  }
+}
