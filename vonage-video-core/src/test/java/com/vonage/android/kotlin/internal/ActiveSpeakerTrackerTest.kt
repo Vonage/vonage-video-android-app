@@ -32,7 +32,7 @@ class ActiveSpeakerTrackerTest {
         val tracker = ActiveSpeakerTracker(throttleTimeMs = 1L, coroutineScope = scope)
         val loudestStreamId = "stream-${THREADS / 2}-${UPDATES_PER_THREAD / 2}"
         val start = CountDownLatch(1)
-        // Lets the sampler subscribe first, so calculations run while the writers do.
+        // Calculations must already be running when the writers start.
         runBlocking { withTimeout(SETTLE_TIMEOUT_MILLIS) { tracker.speakAndRemoveProbe() } }
 
         val writers = (0 until THREADS).map { threadIndex ->
@@ -73,7 +73,6 @@ class ActiveSpeakerTrackerTest {
         assertEquals(loudestStreamId, finalSpeaker?.streamId)
     }
 
-    /** Makes the probe the speaker, then removes it, which resets the speaker to null. */
     private suspend fun ActiveSpeakerTracker.speakAndRemoveProbe() {
         // Calculation triggers are dropped until the sampler subscribes, so repeat the update.
         while (currentActiveSpeaker.value.streamId != PROBE_STREAM_ID) {

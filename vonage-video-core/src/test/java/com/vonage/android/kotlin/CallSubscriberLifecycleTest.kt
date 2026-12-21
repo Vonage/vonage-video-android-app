@@ -4,6 +4,7 @@ import app.cash.turbine.test
 import com.vonage.android.kotlin.internal.ActiveSpeakerChangedPayload
 import com.vonage.android.kotlin.internal.ActiveSpeakerInfo
 import com.vonage.android.kotlin.internal.ActiveSpeakerTracker
+import com.vonage.android.kotlin.model.ParticipantState
 import com.vonage.android.kotlin.sdk.VonageAudioLevelListener
 import com.vonage.android.kotlin.sdk.VonageStream
 import com.vonage.android.kotlin.sdk.VonageSubscriber
@@ -14,8 +15,11 @@ import io.mockk.verify
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -118,6 +122,7 @@ class CallSubscriberLifecycleTest : CallTestBase() {
                 runCurrent()
 
                 assertEquals(1, call.participantsCount.value)
+                assertSame(secondSubscriber, awaitSingleSubscriber(call))
                 verify(exactly = 1) { mockSession.unsubscribe(firstSubscriber) }
                 verify(exactly = 0) { mockSession.unsubscribe(secondSubscriber) }
                 cancelAndIgnoreRemainingEvents()
@@ -125,7 +130,7 @@ class CallSubscriberLifecycleTest : CallTestBase() {
         }
 
     @Test
-    fun `given stream re-received while the previous subscriber is live THEN the old release keeps the new tracker entry`() =
+    fun `given the new participant is added before the old release runs THEN the old release keeps the new tracker entry`() =
         runTest(testDispatcher) {
             val stream = createVonageStream("sub-1", "Alice")
             every { mockSession.subscribe(any(), any()) } returnsMany listOf(subscriberFor(stream), subscriberFor(stream))
@@ -210,14 +215,25 @@ class CallSubscriberLifecycleTest : CallTestBase() {
                 runCurrent()
 
                 assertEquals(1, call.participantsCount.value)
+                assertSame(secondSubscriber, awaitSingleSubscriber(call))
                 verify(exactly = 1) { mockSession.unsubscribe(firstSubscriber) }
                 verify(exactly = 0) { mockSession.unsubscribe(secondSubscriber) }
                 cancelAndIgnoreRemainingEvents()
             }
         }
 
+    private fun TestScope.awaitSingleSubscriber(call: Call): VonageSubscriber {
+        backgroundScope.launch { call.participantsStateFlow.collect {} }
+        callScheduler.advanceTimeBy(PARTICIPANTS_SETTLE_MILLIS)
+        callScheduler.runCurrent()
+        return (call.participantsStateFlow.value.single() as ParticipantState).vonageSubscriber
+    }
+
     private companion object {
         // Past the 100ms audio-level sample period.
         const val AUDIO_LEVEL_SETTLE_MILLIS = 500L
+
+        // Past the 100ms participants sample period.
+        const val PARTICIPANTS_SETTLE_MILLIS = 500L
     }
 }

@@ -36,6 +36,7 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
@@ -101,7 +102,7 @@ class Call internal constructor(
 
     private val coroutineScope = CoroutineScope(SupervisorJob() + coroutineDispatcher)
 
-    // Subscriber lifecycles and tracker state share one lane so their updates never interleave.
+    // Subscriber lifecycles and tracker state share one lane so they never run concurrently.
     private val callStateDispatcher = coroutineDispatcher.limitedParallelism(1)
 
     private var participantsOnScreenJob: Job? = null
@@ -699,7 +700,11 @@ class Call internal constructor(
      */
     private fun addSubscriber(stream: VonageStream) {
         vonageLogger.d(TAG, "Add subscriber ${stream.name} [${stream.streamId}]")
-        subscriberJobs.put(stream.streamId, coroutineScope.launch(callStateDispatcher) { runSubscriber(stream) })?.cancel()
+        val onFailure = CoroutineExceptionHandler { _, e ->
+            vonageLogger.e(TAG, "Subscriber ${stream.streamId} failed", e)
+        }
+        val job = coroutineScope.launch(callStateDispatcher + onFailure) { runSubscriber(stream) }
+        subscriberJobs.put(stream.streamId, job)?.cancel()
     }
 
     /**
@@ -753,7 +758,7 @@ class Call internal constructor(
     }
 
     private suspend fun releaseSubscriber(participant: ParticipantState) {
-        // A stream re-added with the same ID may already hold a newer participant.
+        // The ID may already map to a newer participant from a re-added stream.
         if (participants.remove(participant.id, participant)) {
             activeSpeakerTracker.onSubscriberDestroyed(participant.id)
             updateParticipants()
