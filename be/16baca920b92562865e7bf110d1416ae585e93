@@ -1,0 +1,19 @@
+vonage-video-core/src/main/java/com/vonage/android/kotlin/Call.kt
+  s_1e06a4f9dab3ba::t_aabeeb7073d7fe 702
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "be16baca920b92562865e7bf110d1416ae585e93",
+  "prompts": {},
+  "sessions": {
+    "s_1e06a4f9dab3ba": {
+      "agent_id": {
+        "tool": "kiro",
+        "id": "sess_3811383b-3afb-4bd9-af74-2fc55e5017e7",
+        "model": "auto"
+      },
+      "human_author": "Manuel Vera <manuel.veranieto@vonage.com>"
+    }
+  }
+}
