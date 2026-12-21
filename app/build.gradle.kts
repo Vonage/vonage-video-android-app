@@ -398,20 +398,21 @@ tasks.matching { it.name.startsWith("ksp") }.configureEach {
 
 // Fail only when release packaging or Play publishing runs, so debug builds, tests, lint and IDE
 // sync still work. Play tasks upload from artifactDir without depending on bundleRelease.
-fun failingTask(name: String, message: String?) = message?.let {
+fun failingTask(name: String, message: String?) = message?.let { msg ->
     tasks.register(name) {
         description = "Fails because release signing is missing or incomplete."
-        doLast { throw GradleException(message) }
+        doLast { throw GradleException(msg) }
     }
 }
 val checkReleaseSigning = failingTask("checkReleaseSigning", releaseSigningError)
 val checkStoreSigning = failingTask("checkStoreSigning", storePublishError)
 androidComponents {
     onVariants(selector().withBuildType("release")) { variant ->
-        val v = variant.name.replaceFirstChar(Char::uppercase)
-        val packagingTasks = setOf("package$v", "package${v}Bundle", "sign${v}Bundle")
+        val suffix = variant.name.replaceFirstChar(Char::uppercase)
+        val packagingTasks = setOf("package$suffix", "package${suffix}Bundle", "sign${suffix}Bundle")
         val publishingTasks = setOf(
-            "publish${v}Bundle", "publish${v}Apk", "upload${v}PrivateBundle", "upload${v}PrivateApk"
+            "publish${suffix}Bundle", "publish${suffix}Apk",
+            "upload${suffix}PrivateBundle", "upload${suffix}PrivateApk",
         )
         checkReleaseSigning?.let { check -> tasks.named { it in packagingTasks }.configureEach { dependsOn(check) } }
         checkStoreSigning?.let { check -> tasks.named { it in publishingTasks }.configureEach { dependsOn(check) } }
