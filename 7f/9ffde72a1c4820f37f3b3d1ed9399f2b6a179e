@@ -1,0 +1,28 @@
+vonage-feature-video-effects/src/testEnabled/java/com/vonage/android/fx/data/DefaultUserBackgroundRepositoryTest.kt
+  s_1e06a4f9dab3ba::t_037141c22cbe23 12-20,24-25,28-29,34,36,38,40-42,47,51,54-59
+  s_1e06a4f9dab3ba::t_b7deb9a8d1f85f 60
+vonage-feature-video-effects/src/testEnabled/java/com/vonage/android/fx/data/ImageFixtures.kt
+  s_1e06a4f9dab3ba::t_626cae838f22b0 1-83
+vonage-feature-video-effects/src/enabled/java/com/vonage/android/fx/data/ImageCropUtils.kt
+  s_1e06a4f9dab3ba::t_d604028009a4ec 113
+  s_1e06a4f9dab3ba::t_a8fe87f16f7a76 114-116
+vonage-feature-video-effects/src/testEnabled/java/com/vonage/android/fx/data/CenterCropDecodeTest.kt
+  s_1e06a4f9dab3ba::t_f19210bfe62666 1-111
+  s_1e06a4f9dab3ba::t_ea43c3113e9a48 112-113
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7f9ffde72a1c4820f37f3b3d1ed9399f2b6a179e",
+  "prompts": {},
+  "sessions": {
+    "s_1e06a4f9dab3ba": {
+      "agent_id": {
+        "tool": "kiro",
+        "id": "sess_3811383b-3afb-4bd9-af74-2fc55e5017e7",
+        "model": "auto"
+      },
+      "human_author": "Manuel Vera <manuel.veranieto@vonage.com>"
+    }
+  }
+}
