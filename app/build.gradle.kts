@@ -53,16 +53,24 @@ val keystoreProps = if (keystorePropsFile.exists()) {
 val missingKeystoreKeys = keystoreProps?.let { props ->
     requiredKeystoreKeys.filter { props.getProperty(it).isNullOrBlank() }
 }.orEmpty()
-val releaseKeystoreProps = keystoreProps?.takeIf { missingKeystoreKeys.isEmpty() }
+val storeKeystoreProps = keystoreProps?.takeIf { missingKeystoreKeys.isEmpty() }
+val storeSigningConfigured = storeKeystoreProps != null
 val releaseSigningError: String? = when {
     missingKeystoreKeys.isNotEmpty() ->
-        "Release signing is misconfigured: .sign/keystore.properties is missing " +
-            "${missingKeystoreKeys.joinToString()} (required: ${requiredKeystoreKeys.joinToString()})."
+        "Release signing is misconfigured: .sign/keystore.properties has no value for " +
+            "${missingKeystoreKeys.joinToString()}. Fill them in, or delete the file to sign a " +
+            "non-store build with -Pvonage.debugSignedRelease=true."
     keystoreProps == null && !debugSignedRelease ->
         "Release signing is not configured: .sign/keystore.properties is missing. Add it with " +
             "${requiredKeystoreKeys.joinToString()} to build a store release, or pass " +
             "-Pvonage.debugSignedRelease=true to sign a non-store build with the committed debug key."
     else -> null
+}
+val storePublishError: String? = releaseSigningError ?: if (!storeSigningConfigured) {
+    "Publishing needs the store keystore in .sign/keystore.properties. " +
+        "-Pvonage.debugSignedRelease=true only signs non-store builds."
+} else {
+    null
 }
 
 android {
@@ -215,32 +223,20 @@ android {
         }
     }
 
-    if (releaseKeystoreProps != null) {
-        signingConfigs {
-            create("release") {
-                keyAlias = releaseKeystoreProps.getProperty("keyAlias")
-                keyPassword = releaseKeystoreProps.getProperty("keyPassword")
-                storeFile = rootProject.file(releaseKeystoreProps.getProperty("keystore"))
-                storePassword = releaseKeystoreProps.getProperty("storePassword")
-            }
-        }
-    } else if (keystoreProps == null && debugSignedRelease) {
-        signingConfigs {
-            create("release") {
-                keyAlias = "androiddebugkey"
-                keyPassword = "android"
-                storeFile = rootProject.file(".sign/debug.keystore.jks")
-                storePassword = "android"
-            }
-        }
-    }
-
     signingConfigs {
         getByName("debug") {
             keyAlias = "androiddebugkey"
             keyPassword = "android"
             storeFile = rootProject.file(".sign/debug.keystore.jks")
             storePassword = "android"
+        }
+        storeKeystoreProps?.let { props ->
+            create("release") {
+                keyAlias = props.getProperty("keyAlias")
+                keyPassword = props.getProperty("keyPassword")
+                storeFile = rootProject.file(props.getProperty("keystore"))
+                storePassword = props.getProperty("storePassword")
+            }
         }
     }
 
@@ -266,9 +262,13 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            // Left unset when release signing is missing: the baseline profile build types then fall
-            // back to the debug key, and checkReleaseSigning fails the release packaging tasks.
-            signingConfig = signingConfigs.findByName("release")
+            // Unset on error: the baseline profile build types then use the debug key, and
+            // checkReleaseSigning fails the release packaging tasks.
+            signingConfig = when {
+                releaseSigningError != null -> null
+                storeSigningConfigured -> signingConfigs.getByName("release")
+                else -> signingConfigs.getByName("debug")
+            }
         }
     }
 
@@ -396,18 +396,25 @@ tasks.matching { it.name.startsWith("ksp") }.configureEach {
     dependsOn("generateVonageConfig")
 }
 
-// Fails only when release packaging runs, so debug builds, tests, lint and IDE sync still work.
-releaseSigningError?.let { error ->
-    val checkReleaseSigning = tasks.register("checkReleaseSigning") {
-        description = "Fails because release signing is not configured."
-        doLast { throw GradleException(error) }
+// Fail only when release packaging or Play publishing runs, so debug builds, tests, lint and IDE
+// sync still work. Play tasks upload from artifactDir without depending on bundleRelease.
+fun failingTask(name: String, message: String?) = message?.let {
+    tasks.register(name) {
+        description = "Fails because release signing is missing or incomplete."
+        doLast { throw GradleException(message) }
     }
-    androidComponents {
-        onVariants(selector().withBuildType("release")) { variant ->
-            val variantName = variant.name.replaceFirstChar(Char::uppercase)
-            val signingTasks = setOf("package$variantName", "package${variantName}Bundle", "sign${variantName}Bundle")
-            tasks.named { it in signingTasks }.configureEach { dependsOn(checkReleaseSigning) }
-        }
+}
+val checkReleaseSigning = failingTask("checkReleaseSigning", releaseSigningError)
+val checkStoreSigning = failingTask("checkStoreSigning", storePublishError)
+androidComponents {
+    onVariants(selector().withBuildType("release")) { variant ->
+        val v = variant.name.replaceFirstChar(Char::uppercase)
+        val packagingTasks = setOf("package$v", "package${v}Bundle", "sign${v}Bundle")
+        val publishingTasks = setOf(
+            "publish${v}Bundle", "publish${v}Apk", "upload${v}PrivateBundle", "upload${v}PrivateApk"
+        )
+        checkReleaseSigning?.let { check -> tasks.named { it in packagingTasks }.configureEach { dependsOn(check) } }
+        checkStoreSigning?.let { check -> tasks.named { it in publishingTasks }.configureEach { dependsOn(check) } }
     }
 }
 

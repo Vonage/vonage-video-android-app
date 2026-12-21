@@ -68,6 +68,12 @@ jobs:
         run: |
           ./gradlew clean koverXmlReportDebug detekt --info
 
+      - name: Check release signing guards are wired
+        run: |
+          ./gradlew :app:bundleRelease :app:publishReleaseBundle --dry-run > release-graph.txt
+          grep -q ':app:checkReleaseSigning' release-graph.txt
+          grep -q ':app:checkStoreSigning' release-graph.txt
+
       - name: Verify snapshot tests
         run: |
           ./gradlew :vonage-video-ui-compose:verifyRoborazziDebug
