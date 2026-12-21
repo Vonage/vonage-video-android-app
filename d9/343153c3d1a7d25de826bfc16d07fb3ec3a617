@@ -1,0 +1,26 @@
+vonage-config-idea-plugin/build.gradle.kts
+  h_25498f8d57a266 18
+vonage-config-idea-plugin/src/main/kotlin/com/vonage/confighelper/service/ConfigEditor.kt
+  h_25498f8d57a266 17
+vonage-config-idea-plugin/src/main/kotlin/com/vonage/confighelper/service/GradleRunQueue.kt
+  h_25498f8d57a266 5
+vonage-config-idea-plugin/src/main/kotlin/com/vonage/confighelper/service/ProjectPaths.kt
+  h_25498f8d57a266 7
+vonage-config-idea-plugin/src/main/kotlin/com/vonage/confighelper/service/ThemeColors.kt
+  h_25498f8d57a266 5
+vonage-config-idea-plugin/src/main/kotlin/com/vonage/confighelper/service/VonageConfigEvents.kt
+  h_25498f8d57a266 6
+vonage-config-idea-plugin/src/main/kotlin/com/vonage/confighelper/ui/renderer/JsonTreeItem.kt
+  h_25498f8d57a266 6
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d9343153c3d1a7d25de826bfc16d07fb3ec3a617",
+  "prompts": {},
+  "humans": {
+    "h_25498f8d57a266": {
+      "author": "Manuel Vera <manuel.veranieto@vonage.com>"
+    }
+  }
+}
