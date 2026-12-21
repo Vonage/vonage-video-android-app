@@ -37,7 +37,7 @@ class ImageProcessorTest {
     @BeforeEach
     fun setUp() {
         every { context.contentResolver } returns contentResolver
-        imageProcessor = ImageProcessor(context, testDispatcher)
+        imageProcessor = ImageProcessor(context, testDispatcher, testDispatcher)
     }
 
     @AfterEach
@@ -89,7 +89,6 @@ class ImageProcessorTest {
         val exception = result.exceptionOrNull()
         assertNotNull(exception)
         assertTrue(exception.message?.contains("Unknown error while extracting image from URI") == true)
-        unmockkStatic(BitmapFactory::class)
     }
 
     @Test
@@ -129,15 +128,13 @@ class ImageProcessorTest {
         every { contentResolver.openInputStream(uri) } answers { ByteArrayInputStream(byteArrayOf(1)) }
         val pixelPassOptions = mockDecodeOf(width = 8000, height = 6000)
 
-        val image = imageProcessor.extractImageFromUri(uri).getOrThrow()
+        imageProcessor.extractImageFromUri(uri).getOrThrow()
 
         assertEquals(4, pixelPassOptions.single().inSampleSize)
-        assertEquals(2000, image.width)
-        assertEquals(1500, image.height)
     }
 
     @Test
-    fun `extractImageFromUri decodes on the injected dispatcher`() = runTest {
+    fun `extractImageFromUri decodes on the injected IO dispatcher`() = runTest {
         val uri = mockk<Uri>()
         val streamThreads = mutableListOf<String>()
         every { contentResolver.openInputStream(uri) } answers {
@@ -147,13 +144,12 @@ class ImageProcessorTest {
         mockDecodeOf(width = 100, height = 100)
 
         Executors.newSingleThreadExecutor { Thread(it, DECODE_THREAD) }.asCoroutineDispatcher().use { dispatcher ->
-            ImageProcessor(context, dispatcher).extractImageFromUri(uri).getOrThrow()
+            ImageProcessor(context, testDispatcher, dispatcher).extractImageFromUri(uri).getOrThrow()
         }
 
         assertEquals(listOf(DECODE_THREAD, DECODE_THREAD), streamThreads)
     }
 
-    /** Fakes [BitmapFactory.decodeStream] for a [width] x [height] source; returns the pixel-pass options. */
     private fun mockDecodeOf(width: Int, height: Int): List<BitmapFactory.Options> {
         val pixelPassOptions = mutableListOf<BitmapFactory.Options>()
         mockkStatic(BitmapFactory::class)

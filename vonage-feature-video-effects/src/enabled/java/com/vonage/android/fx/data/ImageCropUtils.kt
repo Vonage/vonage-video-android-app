@@ -2,7 +2,13 @@ package com.vonage.android.fx.data
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.BitmapRegionDecoder
+import android.graphics.Matrix
+import android.graphics.Rect
+import android.os.Build
+import androidx.exifinterface.media.ExifInterface
 import com.vonage.android.kotlin.model.CaptureResolution
+import java.io.IOException
 import java.io.InputStream
 
 /**
@@ -59,12 +65,7 @@ internal fun Bitmap.centerCropTo(targetWidth: Int, targetHeight: Int): Bitmap {
     return scaled
 }
 
-/**
- * Returns the largest power-of-two [BitmapFactory.Options.inSampleSize] that still decodes a
- * [srcWidth] × [srcHeight] image to at least [reqWidth] × [reqHeight], so a later center-crop
- * never has to upscale.
- */
-internal fun calculateInSampleSize(srcWidth: Int, srcHeight: Int, reqWidth: Int, reqHeight: Int): Int {
+internal fun calculateInSampleSizeToCover(srcWidth: Int, srcHeight: Int, reqWidth: Int, reqHeight: Int): Int {
     var sampleSize = 1
     while (srcWidth / (sampleSize * 2) >= reqWidth && srcHeight / (sampleSize * 2) >= reqHeight) {
         sampleSize *= 2
@@ -72,21 +73,130 @@ internal fun calculateInSampleSize(srcWidth: Int, srcHeight: Int, reqWidth: Int,
     return sampleSize
 }
 
-/**
- * Decodes the image provided by [openStream] subsampled with [calculateInSampleSize], so the full
- * resolution bitmap is never allocated. [openStream] is called twice (bounds pass, then pixels),
- * because content-resolver streams cannot be rewound.
- *
- * @return The decoded bitmap, or `null` if the stream is unavailable or not a decodable image.
- */
-internal fun decodeSampledBitmap(reqWidth: Int, reqHeight: Int, openStream: () -> InputStream?): Bitmap? {
-    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-    val boundsStream = openStream() ?: return null
-    boundsStream.use { BitmapFactory.decodeStream(it, null, bounds) }
-    if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
-
-    val options = BitmapFactory.Options().apply {
-        inSampleSize = calculateInSampleSize(bounds.outWidth, bounds.outHeight, reqWidth, reqHeight)
+// Accepts an upscale along the short axis of extreme aspect ratios in exchange for bounded memory.
+internal fun calculateInSampleSizeWithinBudget(srcWidth: Int, srcHeight: Int, reqWidth: Int, reqHeight: Int): Int {
+    val budget = PIXEL_BUDGET_FACTOR * reqWidth.toLong() * reqHeight
+    var sampleSize = calculateInSampleSizeToCover(srcWidth, srcHeight, reqWidth, reqHeight)
+    // Decoders round partial blocks up.
+    while (ceilDiv(srcWidth, sampleSize).toLong() * ceilDiv(srcHeight, sampleSize) > budget) {
+        sampleSize *= 2
     }
-    return openStream()?.use { BitmapFactory.decodeStream(it, null, options) }
+    return sampleSize
 }
+
+internal data class CropRect(val left: Int, val top: Int, val width: Int, val height: Int)
+
+internal fun centerCropRect(srcWidth: Int, srcHeight: Int, targetWidth: Int, targetHeight: Int): CropRect {
+    // Cross-multiplying in Long keeps the ratio comparison exact.
+    val srcCross = srcWidth.toLong() * targetHeight
+    val dstCross = targetWidth.toLong() * srcHeight
+    return when {
+        srcCross > dstCross -> {
+            val cropWidth = (dstCross / targetHeight).toInt().coerceIn(1, srcWidth)
+            CropRect((srcWidth - cropWidth) / 2, 0, cropWidth, srcHeight)
+        }
+        srcCross < dstCross -> {
+            val cropHeight = (srcCross / targetWidth).toInt().coerceIn(1, srcHeight)
+            CropRect(0, (srcHeight - cropHeight) / 2, srcWidth, cropHeight)
+        }
+        else -> CropRect(0, 0, srcWidth, srcHeight)
+    }
+}
+
+internal fun decodeImageBounds(openStream: () -> InputStream?): Pair<Int, Int>? {
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    val stream = openStream() ?: return null
+    stream.use { BitmapFactory.decodeStream(it, null, bounds) }
+    return if (bounds.outWidth > 0 && bounds.outHeight > 0) bounds.outWidth to bounds.outHeight else null
+}
+
+internal fun readExifRotationDegrees(openStream: () -> InputStream?): Int = try {
+    openStream()?.use { stream ->
+        when (ExifInterface(stream).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)) {
+            ExifInterface.ORIENTATION_ROTATE_90 -> DEGREES_90
+            ExifInterface.ORIENTATION_ROTATE_180 -> DEGREES_180
+            ExifInterface.ORIENTATION_ROTATE_270 -> DEGREES_270
+            else -> 0
+        }
+    } ?: 0
+} catch (ignored: IOException) {
+    0
+}
+
+// [openStream] is called once per pass because content-resolver streams cannot be rewound.
+internal fun decodeCenterCropped(
+    srcWidth: Int,
+    srcHeight: Int,
+    targetWidth: Int,
+    targetHeight: Int,
+    openStream: () -> InputStream?,
+): Bitmap? {
+    val rotation = readExifRotationDegrees(openStream)
+    // BitmapFactory ignores EXIF, so crop and sample in stored pixels and rotate at the end.
+    val (reqWidth, reqHeight) = if (rotation % DEGREES_180 == 0) {
+        targetWidth to targetHeight
+    } else {
+        targetHeight to targetWidth
+    }
+    val (bitmap, crop) = decodeSampledCrop(srcWidth, srcHeight, reqWidth, reqHeight, openStream) ?: return null
+    val matrix = Matrix().apply {
+        setScale(reqWidth.toFloat() / crop.width, reqHeight.toFloat() / crop.height)
+        postRotate(rotation.toFloat())
+    }
+    val result = Bitmap.createBitmap(bitmap, crop.left, crop.top, crop.width, crop.height, matrix, true)
+    if (result !== bitmap) bitmap.recycle()
+    return result
+}
+
+internal data class SampledCrop(val bitmap: Bitmap, val crop: CropRect)
+
+internal fun decodeSampledCrop(
+    srcWidth: Int,
+    srcHeight: Int,
+    reqWidth: Int,
+    reqHeight: Int,
+    openStream: () -> InputStream?,
+): SampledCrop? {
+    val crop = centerCropRect(srcWidth, srcHeight, reqWidth, reqHeight)
+    decodeRegion(crop, reqWidth, reqHeight, openStream)?.let { region ->
+        return SampledCrop(region, CropRect(0, 0, region.width, region.height))
+    }
+    val options = BitmapFactory.Options().apply {
+        inSampleSize = calculateInSampleSizeWithinBudget(srcWidth, srcHeight, reqWidth, reqHeight)
+    }
+    val whole = openStream()?.use { BitmapFactory.decodeStream(it, null, options) } ?: return null
+    return SampledCrop(whole, centerCropRect(whole.width, whole.height, reqWidth, reqHeight))
+}
+
+private fun decodeRegion(crop: CropRect, reqWidth: Int, reqHeight: Int, openStream: () -> InputStream?): Bitmap? {
+    val options = BitmapFactory.Options().apply {
+        inSampleSize = calculateInSampleSizeToCover(crop.width, crop.height, reqWidth, reqHeight)
+    }
+    val rect = Rect(crop.left, crop.top, crop.left + crop.width, crop.top + crop.height)
+    val decoder = try {
+        openStream()?.use(::newRegionDecoder)
+    } catch (ignored: IOException) {
+        // Unsupported format (e.g. GIF, or HEIF on older devices).
+        null
+    } ?: return null
+    return try {
+        decoder.decodeRegion(rect, options)
+    } finally {
+        decoder.recycle()
+    }
+}
+
+private fun newRegionDecoder(stream: InputStream): BitmapRegionDecoder? =
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        BitmapRegionDecoder.newInstance(stream)
+    } else {
+        @Suppress("DEPRECATION")
+        BitmapRegionDecoder.newInstance(stream, false)
+    }
+
+private fun ceilDiv(value: Int, divisor: Int): Int = (value + divisor - 1) / divisor
+
+private const val PIXEL_BUDGET_FACTOR = 4
+private const val DEGREES_90 = 90
+private const val DEGREES_180 = 180
+private const val DEGREES_270 = 270

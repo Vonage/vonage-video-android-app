@@ -1,17 +1,17 @@
 package com.vonage.android.fx.data
 
-import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import com.vonage.android.kotlin.model.CaptureResolution
 import io.mockk.every
-import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.unmockkStatic
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
-import org.junit.jupiter.api.Assertions.assertSame
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.CsvSource
 import java.io.ByteArrayInputStream
 
 class ImageCropUtilsTest {
@@ -81,81 +81,94 @@ class ImageCropUtilsTest {
         assertEquals(720 to 1280, result)
     }
 
-    @Test
-    fun `given a 48 MP landscape image and HIGH target when computing sample size then returns 4`() {
-        assertEquals(4, calculateInSampleSize(8000, 6000, 720, 1280))
+    @ParameterizedTest
+    @CsvSource(
+        "8000, 6000, 720, 1280, 4",
+        "8000, 6000, 1080, 1920, 2",
+        "6000, 8000, 720, 1280, 4",
+        "6000, 8000, 1080, 1920, 4",
+        "4000, 3000, 1080, 1920, 1",
+        "20000, 1500, 1080, 1920, 1",
+        "1500, 20000, 1080, 1920, 1",
+        "720, 1280, 720, 1280, 1",
+        "100, 100, 720, 1280, 1",
+    )
+    fun `calculateInSampleSizeToCover keeps both sides at or above the target`(
+        srcW: Int,
+        srcH: Int,
+        reqW: Int,
+        reqH: Int,
+        expected: Int,
+    ) {
+        assertEquals(expected, calculateInSampleSizeToCover(srcW, srcH, reqW, reqH))
+    }
+
+    @ParameterizedTest
+    @CsvSource(
+        "8000, 6000, 1080, 1920, 4",
+        "20000, 1500, 720, 1280, 4",
+        "20000, 1500, 1080, 1920, 2",
+        "1500, 20000, 1080, 1920, 2",
+        "20000, 4000, 720, 1280, 8",
+        "100, 100, 720, 1280, 1",
+    )
+    fun `calculateInSampleSizeWithinBudget caps decoded pixels at four times the target`(
+        srcW: Int,
+        srcH: Int,
+        reqW: Int,
+        reqH: Int,
+        expected: Int,
+    ) {
+        val sampleSize = calculateInSampleSizeWithinBudget(srcW, srcH, reqW, reqH)
+
+        assertEquals(expected, sampleSize)
+        val decodedPixels = ((srcW + sampleSize - 1) / sampleSize).toLong() * ((srcH + sampleSize - 1) / sampleSize)
+        assertTrue(decodedPixels <= 4L * reqW * reqH)
+    }
+
+    @ParameterizedTest
+    @CsvSource(
+        "8000, 6000, 2312, 0, 3375, 6000",
+        "6000, 8000, 750, 0, 4500, 8000",
+        "20000, 1500, 9578, 0, 843, 1500",
+        "1500, 20000, 0, 8667, 1500, 2666",
+        "1080, 1920, 0, 0, 1080, 1920",
+    )
+    fun `centerCropRect returns the centered 1080p-ratio window`(
+        srcW: Int,
+        srcH: Int,
+        left: Int,
+        top: Int,
+        width: Int,
+        height: Int,
+    ) {
+        assertEquals(CropRect(left, top, width, height), centerCropRect(srcW, srcH, 1080, 1920))
     }
 
     @Test
-    fun `given a 48 MP landscape image and HIGH_1080P target when computing sample size then returns 2`() {
-        assertEquals(2, calculateInSampleSize(8000, 6000, 1080, 1920))
-    }
-
-    @Test
-    fun `given a 48 MP portrait image and HIGH target when computing sample size then returns 4`() {
-        assertEquals(4, calculateInSampleSize(6000, 8000, 720, 1280))
-    }
-
-    @Test
-    fun `given an image already at target size when computing sample size then returns 1`() {
-        assertEquals(1, calculateInSampleSize(720, 1280, 720, 1280))
-    }
-
-    @Test
-    fun `given an image smaller than target when computing sample size then returns 1`() {
-        assertEquals(1, calculateInSampleSize(100, 100, 720, 1280))
-    }
-
-    @Test
-    fun `given a 48 MP image when decoding sampled then full resolution is never requested`() {
-        // Given
-        val decoded = mockk<Bitmap>()
-        val pixelPassSampleSizes = mutableListOf<Int>()
+    fun `given an image when decoding bounds then returns its stored size`() {
         mockkStatic(BitmapFactory::class)
         every { BitmapFactory.decodeStream(any(), any(), any()) } answers {
-            val options = thirdArg<BitmapFactory.Options>()
-            if (options.inJustDecodeBounds) {
-                options.outWidth = 8000
-                options.outHeight = 6000
-                null
-            } else {
-                pixelPassSampleSizes += options.inSampleSize
-                decoded
+            thirdArg<BitmapFactory.Options>().apply {
+                outWidth = 8000
+                outHeight = 6000
             }
-        }
-
-        // When
-        val result = decodeSampledBitmap(720, 1280) { ByteArrayInputStream(byteArrayOf(1)) }
-
-        // Then
-        assertSame(decoded, result)
-        assertEquals(listOf(4), pixelPassSampleSizes)
-    }
-
-    @Test
-    fun `given an undecodable stream when decoding sampled then returns null without a pixel pass`() {
-        // Given
-        var pixelPasses = 0
-        mockkStatic(BitmapFactory::class)
-        every { BitmapFactory.decodeStream(any(), any(), any()) } answers {
-            if (!thirdArg<BitmapFactory.Options>().inJustDecodeBounds) pixelPasses++
             null
         }
 
-        // When
-        val result = decodeSampledBitmap(720, 1280) { ByteArrayInputStream(byteArrayOf(1)) }
-
-        // Then
-        assertNull(result)
-        assertEquals(0, pixelPasses)
+        assertEquals(8000 to 6000, decodeImageBounds { ByteArrayInputStream(byteArrayOf(1)) })
     }
 
     @Test
-    fun `given no stream when decoding sampled then returns null`() {
-        // When
-        val result = decodeSampledBitmap(720, 1280) { null }
+    fun `given an undecodable stream when decoding bounds then returns null`() {
+        mockkStatic(BitmapFactory::class)
+        every { BitmapFactory.decodeStream(any(), any(), any()) } returns null
 
-        // Then
-        assertNull(result)
+        assertNull(decodeImageBounds { ByteArrayInputStream(byteArrayOf(1)) })
+    }
+
+    @Test
+    fun `given no stream when decoding bounds then returns null`() {
+        assertNull(decodeImageBounds { null })
     }
 }

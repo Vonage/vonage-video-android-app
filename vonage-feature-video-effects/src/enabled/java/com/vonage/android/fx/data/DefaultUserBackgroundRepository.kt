@@ -10,6 +10,7 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream
@@ -21,8 +22,6 @@ import java.io.FileOutputStream
  * millisecond timestamp prefix so the directory scan produces a chronological list.
  * Unlike [DefaultBackgroundEffectsRepository] which writes to `cacheDir`, this directory is
  * never cleared by the system, giving user uploads the same lifetime as app data.
- *
- * File access and decoding run on [ioDispatcher].
  */
 class DefaultUserBackgroundRepository(
     private val context: Context,
@@ -56,9 +55,9 @@ class DefaultUserBackgroundRepository(
     }
 
     /**
-     * Reads the image at [uri] via [Context.getContentResolver], decoding it with a sample size
-     * bounded by the portrait frame dimensions for [captureResolution], center-crops it to those
-     * dimensions, and writes a JPEG to `filesDir/user_backgrounds/<timestamp>.jpg`.
+     * Reads the image at [uri] via [Context.getContentResolver], center-crops it to the
+     * portrait frame dimensions for [captureResolution], and writes a JPEG to
+     * `filesDir/user_backgrounds/<timestamp>.jpg`.
      *
      * @return The [VideoBackgroundItem] representing the saved image, or `null` if the URI
      *         cannot be decoded (e.g. corrupt or inaccessible stream).
@@ -73,20 +72,22 @@ class DefaultUserBackgroundRepository(
             if (existingCount >= UserBackgroundRepository.MAX_USER_BACKGROUNDS) return@withContext null
 
             val (targetW, targetH) = portraitDimensionsFor(captureResolution)
-            val bitmap = decodeSampledBitmap(targetW, targetH) {
-                context.contentResolver.openInputStream(uri)
-            } ?: return@withContext null
+            val openStream = { context.contentResolver.openInputStream(uri) }
+            val (srcW, srcH) = decodeImageBounds(openStream) ?: return@withContext null
+            ensureActive()
+            val bitmap = decodeCenterCropped(srcW, srcH, targetW, targetH, openStream)
+                ?: return@withContext null
 
             val id = "$USER_ID_PREFIX${System.currentTimeMillis()}"
             val file = File(dir, "$id.jpg")
-
-            val cropped = bitmap.centerCropTo(targetW, targetH)
-
-            FileOutputStream(file).use { out ->
-                cropped.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, out)
+            try {
+                ensureActive()
+                FileOutputStream(file).use { out ->
+                    bitmap.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, out)
+                }
+            } finally {
+                bitmap.recycle()
             }
-            if (cropped !== bitmap) bitmap.recycle()
-            cropped.recycle()
 
             VideoBackgroundItem(
                 id = id,

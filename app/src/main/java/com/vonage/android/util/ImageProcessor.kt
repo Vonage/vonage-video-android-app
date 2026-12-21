@@ -11,6 +11,7 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.graphics.scale
 import com.vonage.android.di.DefaultDispatcher
+import com.vonage.android.di.IODispatcher
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -22,15 +23,12 @@ import javax.inject.Inject
 class ImageProcessor @Inject constructor(
     @param:ApplicationContext private val context: Context,
     @param:DefaultDispatcher private val dispatcher: CoroutineDispatcher,
+    @param:IODispatcher private val ioDispatcher: CoroutineDispatcher,
 ) {
 
     private val scope = CoroutineScope(dispatcher)
 
-    /**
-     * Decodes the image at [uri] on the injected dispatcher, subsampled so its longest side is at
-     * most [MAX_ATTACHMENT_DIMENSION_PX]. The full-resolution bitmap is never allocated.
-     */
-    suspend fun extractImageFromUri(uri: Uri): Result<ImageBitmap> = withContext(dispatcher) {
+    suspend fun extractImageFromUri(uri: Uri): Result<ImageBitmap> = withContext(ioDispatcher) {
         runCatching {
             val bitmap = decodeSampledBitmap(uri, MAX_ATTACHMENT_DIMENSION_PX)
                 ?: error("Unknown error while extracting image from URI $uri")
@@ -84,10 +82,6 @@ class ImageProcessor @Inject constructor(
     }
 }
 
-/**
- * Returns the smallest power-of-two [BitmapFactory.Options.inSampleSize] that decodes a
- * [width] × [height] image with its longest side at most [maxDimension].
- */
 internal fun calculateInSampleSizeToFit(width: Int, height: Int, maxDimension: Int): Int {
     val longestSide = maxOf(width, height)
     var sampleSize = 1

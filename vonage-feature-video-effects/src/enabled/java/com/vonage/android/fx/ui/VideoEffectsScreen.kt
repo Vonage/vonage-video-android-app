@@ -53,7 +53,7 @@ import com.vonage.android.compose.vivid.icons.line.Blur as LineBlur
 import com.vonage.android.compose.vivid.icons.line.BlurOff
 import com.vonage.android.compose.vivid.icons.line.Close
 import com.vonage.android.compose.vivid.icons.solid.Blur as SolidBlur
-import com.vonage.android.fx.data.calculateInSampleSize
+import com.vonage.android.fx.data.calculateInSampleSizeToCover
 import com.vonage.android.kotlin.model.VideoEffect
 import com.vonage.android.videofx.R
 import kotlinx.collections.immutable.ImmutableList
@@ -300,7 +300,7 @@ private fun BackgroundThumbnail(
                     runCatching {
                         val opts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
                         BitmapFactory.decodeFile(path, opts)
-                        opts.inSampleSize = calculateInSampleSize(
+                        opts.inSampleSize = calculateInSampleSizeToCover(
                             opts.outWidth,
                             opts.outHeight,
                             THUMBNAIL_TARGET_PX,

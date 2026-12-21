@@ -19,6 +19,7 @@ datastoreCore = "1.3.0"
 detekt = "1.23.8"
 detektCompose = "0.6.8"
 espressoCore = "3.7.0"
+exifinterface = "1.4.2"
 firebaseBom = "35.2.0"
 gson = "2.15.0"
 guava = "33.8.0-android"
@@ -68,6 +69,7 @@ androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = 
 androidx-core-testing = { module = "androidx.core:core-testing", version.ref = "coreTesting" }
 androidx-datastore-preferences-core = { module = "androidx.datastore:datastore-preferences", version.ref = "datastoreCore" }
 androidx-espresso-core = { group = "androidx.test.espresso", name = "espresso-core", version.ref = "espressoCore" }
+androidx-exifinterface = { module = "androidx.exifinterface:exifinterface", version.ref = "exifinterface" }
 androidx-hilt-navigation-compose = { module = "androidx.hilt:hilt-navigation-compose", version.ref = "hiltNavigationCompose" }
 androidx-junit = { group = "androidx.test.ext", name = "junit", version.ref = "junitVersion" }
 androidx-lifecycle-runtime-compose = { group = "androidx.lifecycle", name = "lifecycle-runtime-compose", version.ref = "lifecycleKtx" }
