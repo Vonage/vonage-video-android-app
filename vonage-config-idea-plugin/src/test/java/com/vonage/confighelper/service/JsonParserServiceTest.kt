@@ -177,4 +177,23 @@ class JsonParserServiceTest {
         assertIs<JsonNode.ObjectNode>(result)
         assertEquals(2, result.children.size)
     }
+
+    @Test
+    fun `parseJson should record the type of each value`() {
+        val json = """{"flag": true, "quoted": "true", "count": 3, "none": null, "name": "x"}"""
+        val result = service.parseJson(json, "root")
+
+        assertIs<JsonNode.ObjectNode>(result)
+        val types = result.children.associate { (it as JsonNode.ValueNode).key to it.type }
+        assertEquals(
+            mapOf(
+                "flag" to JsonNode.ValueType.BOOLEAN,
+                "quoted" to JsonNode.ValueType.STRING,
+                "count" to JsonNode.ValueType.NUMBER,
+                "none" to JsonNode.ValueType.NULL,
+                "name" to JsonNode.ValueType.STRING,
+            ),
+            types,
+        )
+    }
 }

@@ -5,20 +5,37 @@
     <vendor email="support@vonage.com" url="https://www.vonage.com">Vonage</vendor>
 
     <description><![CDATA[
-    A simple plugin that refreshes the project after a config change
-    in Vonage Android Reference App
+    Helps you work with <code>app-config.json</code> and <code>theme.json</code> in the
+    Vonage Video Android Reference App.
+    <ul>
+      <li>Watches both files and runs <code>generateVonageConfig</code> or <code>updateTheme</code>
+          through the IDE's Gradle support when they change, then syncs the project.</li>
+      <li>A <b>Vonage</b> tool window shows both files as trees, lets you toggle feature flags,
+          and keeps a log of Gradle runs with the reason for any failure.</li>
+      <li>Color swatches and a color picker in the <code>theme.json</code> gutter.</li>
+      <li>Completion and validation for both files from the shared Vonage Video JSON schemas.</li>
+    </ul>
+    Only active in projects that contain the Vonage config files.
     ]]></description>
 
     <depends>com.intellij.modules.platform</depends>
+    <depends>com.intellij.modules.json</depends>
     <depends>org.jetbrains.plugins.gradle</depends>
 
     <extensions defaultExtensionNs="com.intellij">
-        <!-- Tool Window -->
         <toolWindow id="Vonage" secondary="false" icon="/icons/toolWindow.svg" anchor="right"
                     factoryClass="com.vonage.confighelper.ui.MainPanelToolWindowFactory"/>
-        
-        <!-- Settings Configurable -->
+
         <projectConfigurable parentId="tools" instance="com.vonage.confighelper.VonageConfigurable"
-            displayName="Vonage Reference App Config" />
+                             id="com.vonage.confighelper.settings"
+                             displayName="Vonage Reference App Config"/>
+
+        <postStartupActivity implementation="com.vonage.confighelper.VonageStartupActivity"/>
+
+        <colorProvider implementation="com.vonage.confighelper.editor.ThemeColorProvider"/>
+    </extensions>
+
+    <extensions defaultExtensionNs="JavaScript.JsonSchema">
+        <ProviderFactory implementation="com.vonage.confighelper.editor.VonageJsonSchemaProviderFactory"/>
     </extensions>
 </idea-plugin>

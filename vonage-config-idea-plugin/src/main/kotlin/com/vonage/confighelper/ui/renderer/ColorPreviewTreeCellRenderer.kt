@@ -1,6 +1,7 @@
 package com.vonage.confighelper.ui.renderer
 
 import com.intellij.ui.JBColor
+import com.vonage.confighelper.service.ThemeColors
 import java.awt.Color
 import java.awt.Component
 import java.awt.Graphics
@@ -11,7 +12,6 @@ import javax.swing.JTree
 import javax.swing.tree.DefaultMutableTreeNode
 import javax.swing.tree.DefaultTreeCellRenderer
 
-@Suppress("MagicNumber")
 internal class ColorPreviewTreeCellRenderer : DefaultTreeCellRenderer() {
 
     override fun getTreeCellRendererComponent(
@@ -28,43 +28,16 @@ internal class ColorPreviewTreeCellRenderer : DefaultTreeCellRenderer() {
 
         if (value is DefaultMutableTreeNode) {
             val nodeText = value.userObject?.toString() ?: ""
-            extractColorValue(nodeText)?.let { colorString ->
-                parseColor(colorString)?.let { color ->
-                    icon = ColorIcon(color)
-                }
-            }
+            extractColorValue(nodeText)
+                ?.let(ThemeColors::parse)
+                ?.let { color -> icon = ColorIcon(color) }
         }
 
         return component
     }
 
-    private fun extractColorValue(text: String): String? {
-        val match = hexPattern.find(text)
-        return match?.groupValues?.get(1)
-    }
-
-    private fun parseColor(colorString: String): Color? =
-        try {
-            when {
-                colorString.startsWith("#") && colorString.length == 7 -> {
-                    // #RRGGBB format
-                    Color.decode(colorString)
-                }
-
-                colorString.startsWith("#") && colorString.length == 9 -> {
-                    // #RRGGBBAA format
-                    val r = colorString.substring(1, 3).toInt(16)
-                    val g = colorString.substring(3, 5).toInt(16)
-                    val b = colorString.substring(5, 7).toInt(16)
-                    val a = colorString.substring(7, 9).toInt(16)
-                    Color(r, g, b, a)
-                }
-
-                else -> null
-            }
-        } catch (_: Exception) {
-            null
-        }
+    private fun extractColorValue(text: String): String? =
+        hexPattern.find(text)?.groupValues?.get(1)
 
     companion object {
         // Match patterns like "key: #RRGGBB" or "key: #RRGGBBAA"

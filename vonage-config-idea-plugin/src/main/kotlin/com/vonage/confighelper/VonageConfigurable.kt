@@ -1,74 +1,53 @@
 package com.vonage.confighelper
 
-import com.intellij.openapi.options.Configurable
+import com.intellij.openapi.fileChooser.FileChooserDescriptorFactory
+import com.intellij.openapi.options.BoundConfigurable
 import com.intellij.openapi.project.Project
-import com.intellij.ui.components.JBCheckBox
-import com.intellij.ui.components.JBLabel
-import com.intellij.ui.components.JBTextField
-import com.intellij.util.ui.FormBuilder
+import com.intellij.openapi.ui.DialogPanel
+import com.intellij.ui.dsl.builder.AlignX
+import com.intellij.ui.dsl.builder.bindSelected
+import com.intellij.ui.dsl.builder.bindText
+import com.intellij.ui.dsl.builder.panel
+import com.vonage.confighelper.service.ProjectPaths
 import com.vonage.confighelper.service.VonageConfigHelper
-import javax.swing.JComponent
-import javax.swing.JPanel
+import com.vonage.confighelper.service.VonageConfigService
 
 class VonageConfigurable(
     private val project: Project,
-) : Configurable {
+) : BoundConfigurable("Vonage Reference App Config") {
 
-    private var configFilePathField: JBTextField? = null
-    private var themeFilePathField: JBTextField? = null
-    private var autoRunGradleTasksCheckBox: JBCheckBox? = null
-    private var mainPanel: JPanel? = null
-
-    override fun getDisplayName(): String = "Vonage Reference App Config"
-
-    override fun createComponent(): JComponent {
-        val settings = VonageConfigHelper.getInstance(project)
-
-        configFilePathField = JBTextField(settings.state.configFilePath)
-        themeFilePathField = JBTextField(settings.state.themeFilePath)
-        autoRunGradleTasksCheckBox = JBCheckBox(
-            "Automatically run Gradle tasks when config file changes",
-            settings.state.autoRunGradleTasks,
-        )
-
-        mainPanel = FormBuilder.createFormBuilder()
-            .addLabeledComponent(
-                JBLabel("Config file path (relative to project root):"),
-                configFilePathField!!,
-                1,
-                false,
-            )
-            .addLabeledComponent(
-                JBLabel("Theme file path (relative to project root):"),
-                themeFilePathField!!,
-                1,
-                false,
-            )
-            .addComponent(autoRunGradleTasksCheckBox!!, 1)
-            .addComponentFillVertically(JPanel(), 0)
-            .panel
-
-        return mainPanel!!
-    }
-
-    override fun isModified(): Boolean {
-        val settings = VonageConfigHelper.getInstance(project)
-        return configFilePathField?.text != settings.state.configFilePath ||
-                themeFilePathField?.text != settings.state.themeFilePath ||
-                autoRunGradleTasksCheckBox?.isSelected != settings.state.autoRunGradleTasks
+    override fun createPanel(): DialogPanel {
+        val state = VonageConfigHelper.getInstance(project).state
+        return panel {
+            row("Config file:") {
+                jsonFileField()
+                    .bindText(state::configFilePath)
+                    .comment("Relative to the project root. Watched for changes; runs generateVonageConfig.")
+            }
+            row("Theme file:") {
+                jsonFileField()
+                    .bindText(state::themeFilePath)
+                    .comment("Relative to the project root. Watched for changes; runs updateTheme.")
+            }
+            row {
+                checkBox("Run Gradle tasks automatically when these files change")
+                    .bindSelected(state::autoRunGradleTasks)
+            }
+        }
     }
 
     override fun apply() {
-        val settings = VonageConfigHelper.getInstance(project)
-        settings.state.configFilePath = configFilePathField?.text ?: "app-config.json"
-        settings.state.themeFilePath = themeFilePathField?.text ?: "theme.json"
-        settings.state.autoRunGradleTasks = autoRunGradleTasksCheckBox?.isSelected ?: true
+        super.apply()
+        VonageConfigService.getInstance(project).onSettingsChanged()
     }
 
-    override fun reset() {
-        val settings = VonageConfigHelper.getInstance(project)
-        configFilePathField?.text = settings.state.configFilePath
-        themeFilePathField?.text = settings.state.themeFilePath
-        autoRunGradleTasksCheckBox?.isSelected = settings.state.autoRunGradleTasks
-    }
+    private fun com.intellij.ui.dsl.builder.Row.jsonFileField() =
+        textFieldWithBrowseButton(
+            FileChooserDescriptorFactory.singleFile().withExtensionFilter("json"),
+            project,
+        ) { file -> project.basePath?.let { ProjectPaths.relativize(it, file.path) } ?: file.path }
+            .align(AlignX.FILL)
+            .validationOnApply { field ->
+                ProjectPaths.validate(project.basePath, field.text)?.let { error(it) }
+            }
 }

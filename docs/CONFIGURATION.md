@@ -35,7 +35,7 @@ For a deep dive into the full configuration plugin system (JSON schema, generate
 
 > **Prefer a form editor?** Two editors write to the same files and run the regeneration task for you:
 > - The config TUI in [`tools/config-tui-py`](../tools/config-tui-py/README.md) edits `app-config.json` and `theme.json`, validates them against the shared cross-platform schemas, and regenerates after each save.
-> - The Android Studio plugin in [`vonage-config-idea-plugin`](../vonage-config-idea-plugin/README.md) shows `app-config.json` in a **Vonage** tool window and runs `./gradlew clean generateVonageConfig` when the file changes. It only previews `theme.json`, so theme changes still need `./gradlew updateTheme`.
+> - The Android Studio plugin in [`vonage-config-idea-plugin`](../vonage-config-idea-plugin/README.md) shows both files in a **Vonage** tool window, where booleans in `app-config.json` can be toggled. It runs `generateVonageConfig` when `app-config.json` changes and `updateTheme` when `theme.json` changes, and adds theme color swatches and schema validation in the editor.
 
 ### Field reference
 
