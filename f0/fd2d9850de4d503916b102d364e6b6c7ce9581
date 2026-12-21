@@ -1,0 +1,32 @@
+vonage-config-idea-plugin/src/main/kotlin/com/vonage/confighelper/service/GradleTaskRunner.kt
+  s_69ba76b4d5946a::t_c3841fc5bbde66 37-46
+  s_69ba76b4d5946a::t_af298d495a43be 47-49
+vonage-config-idea-plugin/src/test/java/com/vonage/confighelper/service/ProjectPathsTest.kt
+  s_69ba76b4d5946a::t_68d035c0ffec91 35-42,46-48
+vonage-config-idea-plugin/src/main/kotlin/com/vonage/confighelper/VonageConfigurable.kt
+  s_69ba76b4d5946a::t_1020df4a71fcba 51-52
+vonage-config-idea-plugin/src/main/kotlin/com/vonage/confighelper/service/ProjectPaths.kt
+  s_69ba76b4d5946a::t_0c0d22c70ba3ec 24,32-36
+  s_69ba76b4d5946a::t_c051434a62a4e5 37
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f0fd2d9850de4d503916b102d364e6b6c7ce9581",
+  "prompts": {},
+  "humans": {
+    "h_25498f8d57a266": {
+      "author": "Manuel Vera <manuel.veranieto@vonage.com>"
+    }
+  },
+  "sessions": {
+    "s_69ba76b4d5946a": {
+      "agent_id": {
+        "tool": "kiro",
+        "id": "sess_ec44b67f-079a-4e91-960c-457afe929bb6",
+        "model": "auto"
+      },
+      "human_author": "Manuel Vera <manuel.veranieto@vonage.com>"
+    }
+  }
+}
