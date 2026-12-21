@@ -1,0 +1,29 @@
+app/build.gradle.kts
+  s_1e06a4f9dab3ba::t_f9fe572aa1e6ed 59-60
+  s_1e06a4f9dab3ba::t_e4752e437e5570 399-400,405-408,410-413
+  s_1e06a4f9dab3ba::t_174a61d6a70185 401-404,409
+  s_1e06a4f9dab3ba::t_0936ab21096f91 42-58,61-67
+  s_1e06a4f9dab3ba::t_3972f1406dc806 218,221-224
+  s_1e06a4f9dab3ba::t_1032d02d0b627d 227
+  s_1e06a4f9dab3ba::t_19b5071b0a3909 269-271
+.github/workflows/maestro.yml
+  s_1e06a4f9dab3ba::t_1f3f274104818f 134,138-140
+.claude/skills/setup/SKILL.md
+  s_1e06a4f9dab3ba::t_00dbda8e9b9c0e 81
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3276dfb89293846fe29a2279ca25f74a0b0579f4",
+  "prompts": {},
+  "sessions": {
+    "s_1e06a4f9dab3ba": {
+      "agent_id": {
+        "tool": "kiro",
+        "id": "sess_3811383b-3afb-4bd9-af74-2fc55e5017e7",
+        "model": "auto"
+      },
+      "human_author": "Manuel Vera <manuel.veranieto@vonage.com>"
+    }
+  }
+}
