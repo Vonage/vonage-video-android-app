@@ -10,7 +10,6 @@ import com.vonage.confighelper.service.ConfigEditor
 import com.vonage.confighelper.service.VonageConfigHelper
 import java.awt.Color
 
-/** Light IDE tests for the PSI-backed features: boolean toggles, theme colors and schema mapping. */
 class EditorFeaturesTest : BasePlatformTestCase() {
 
     private val settings: VonageConfigHelper

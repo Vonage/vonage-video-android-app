@@ -7,7 +7,6 @@ import com.vonage.confighelper.model.JsonNode
 import javax.swing.JTree
 import javax.swing.tree.DefaultMutableTreeNode
 
-/** Renders `app-config.json` nodes, with a checkbox icon on booleans that can be toggled. */
 internal class ConfigTreeCellRenderer : ColoredTreeCellRenderer() {
 
     override fun customizeCellRenderer(

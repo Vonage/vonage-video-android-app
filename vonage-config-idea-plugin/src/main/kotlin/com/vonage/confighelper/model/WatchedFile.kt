@@ -1,9 +1,5 @@
 package com.vonage.confighelper.model
 
-/**
- * A file the plugin watches, the Gradle task that regenerates code from it, and the shared
- * cross-platform JSON schema it follows (the same URLs `tools/config-tui-py` validates against).
- */
 enum class WatchedFile(
     val displayName: String,
     val gradleTask: String,

@@ -27,10 +27,6 @@ import javax.swing.tree.DefaultMutableTreeNode
 import javax.swing.tree.DefaultTreeModel
 import javax.swing.tree.TreeCellRenderer
 
-/**
- * Shows [file] as a tree and reloads it whenever the file or its configured path changes.
- * With [editable], booleans can be toggled with a double-click or Enter.
- */
 internal class JsonFileTab(
     private val project: Project,
     private val file: WatchedFile,
@@ -68,7 +64,6 @@ internal class JsonFileTab(
     }
 
     private fun showTree(node: JsonNode) {
-        // Keep expansion and selection across reloads; expand everything on first load.
         val state = if (loaded) TreeState.createOn(tree) else null
         tree.model = DefaultTreeModel(node.toTreeNode())
         if (state != null) state.applyTo(tree) else TreeUtil.expandAll(tree)

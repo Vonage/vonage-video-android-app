@@ -40,7 +40,6 @@ internal class ColorPreviewTreeCellRenderer : DefaultTreeCellRenderer() {
         hexPattern.find(text)?.groupValues?.get(1)
 
     companion object {
-        // Match patterns like "key: #RRGGBB" or "key: #RRGGBBAA"
         val hexPattern = ".*:\\s*(#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?)".toRegex()
     }
 }
@@ -55,11 +54,9 @@ internal class ColorIcon(val color: Color) : Icon {
         val g2d = g as Graphics2D
         g2d.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
 
-        // Draw the color square
         g2d.color = color
         g2d.fillRoundRect(x, y, size, size, 4, 4)
 
-        // Draw border
         g2d.color = JBColor.DARK_GRAY
         g2d.drawRoundRect(x, y, size, size, 4, 4)
     }

@@ -2,12 +2,7 @@ package com.vonage.confighelper.service
 
 import com.vonage.confighelper.model.WatchedFile
 
-/**
- * Serializes Gradle runs: a request made while a run is in progress is held and merged with
- * any other pending requests, then started as one batch when the current run finishes.
- *
- * Each method returns the batch the caller must start now, or null when nothing should start.
- */
+/** Each method returns the batch the caller must start now, or null. */
 class GradleRunQueue {
 
     private var running = false

@@ -12,16 +12,9 @@ import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.psi.PsiDocumentManager
 import com.intellij.psi.PsiManager
 
-/**
- * Edits `app-config.json` through PSI, so the change keeps the file's formatting, is undoable,
- * and goes through the same save path as a manual edit (which then triggers the file watcher).
- */
 object ConfigEditor {
 
-    /**
-     * Flips the boolean at [path] (object keys from the root) and saves the file.
-     * Must be called on the EDT. Returns false when [path] does not point to a boolean.
-     */
+    /** Must be called on the EDT. */
     fun toggleBoolean(project: Project, file: VirtualFile, path: List<String>): Boolean {
         val psiFile = PsiManager.getInstance(project).findFile(file) as? JsonFile
         val documentManager = PsiDocumentManager.getInstance(project)

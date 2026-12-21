@@ -7,7 +7,6 @@ import com.vonage.confighelper.model.LogEntry
 import java.time.format.DateTimeFormatter
 import javax.swing.JList
 
-/** Renders a log line as a grey timestamp followed by the message, colored by level. */
 internal class LogEntryRenderer : ColoredListCellRenderer<LogEntry>() {
 
     override fun customizeCellRenderer(

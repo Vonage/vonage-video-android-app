@@ -38,11 +38,9 @@ class VonageConfigHelper(
             WatchedFile.THEME -> state.themeFilePath
         }
 
-    /** Absolute, system-independent path of [file], or null when the project has no base path. */
     fun resolvedPath(file: WatchedFile): String? =
         project.basePath?.let { ProjectPaths.resolve(it, settingPath(file)) }
 
-    /** The project contains at least one of the Vonage config files at its configured path. */
     fun isVonageProject(): Boolean =
         WatchedFile.entries.any { file -> resolvedPath(file)?.let { File(it).isFile } == true }
 

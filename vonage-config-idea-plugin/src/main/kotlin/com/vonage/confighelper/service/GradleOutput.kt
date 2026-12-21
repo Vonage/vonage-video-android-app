@@ -1,6 +1,5 @@
 package com.vonage.confighelper.service
 
-/** Keeps the tail of a Gradle run's output and extracts the reason a failed run gives. */
 class GradleOutput(
     private val maxLines: Int = DEFAULT_MAX_LINES,
 ) {
@@ -18,11 +17,6 @@ class GradleOutput(
         }
     }
 
-    /**
-     * The `* What went wrong:` block Gradle prints on failure, without the surrounding headers.
-     * Falls back to the last few non-blank lines when the block is missing (for example when the
-     * Gradle daemon itself fails to start).
-     */
     @Synchronized
     fun failureSummary(): List<String> {
         val all = lines + listOfNotNull(partial.toString().takeIf { it.isNotBlank() })

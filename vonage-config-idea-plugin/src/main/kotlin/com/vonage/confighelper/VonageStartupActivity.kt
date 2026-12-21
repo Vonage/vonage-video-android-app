@@ -5,7 +5,6 @@ import com.intellij.openapi.startup.ProjectActivity
 import com.vonage.confighelper.service.VonageConfigHelper
 import com.vonage.confighelper.service.VonageConfigService
 
-/** Starts the file watcher only in projects that contain the Vonage config files. */
 class VonageStartupActivity : ProjectActivity {
 
     override suspend fun execute(project: Project) {

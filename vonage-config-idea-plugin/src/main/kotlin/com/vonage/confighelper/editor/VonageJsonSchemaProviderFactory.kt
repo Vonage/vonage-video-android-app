@@ -11,11 +11,6 @@ import com.jetbrains.jsonSchema.remote.JsonFileResolver
 import com.vonage.confighelper.model.WatchedFile
 import com.vonage.confighelper.service.VonageConfigHelper
 
-/**
- * Maps the configured `app-config.json` and `theme.json` to the shared cross-platform schemas,
- * giving completion, documentation and validation in the editor. The IDE downloads and caches
- * the schemas (Settings > Languages & Frameworks > Schemas and DTDs > Remote JSON Schemas).
- */
 class VonageJsonSchemaProviderFactory : JsonSchemaProviderFactory, DumbAware {
 
     override fun getProviders(project: Project): List<JsonSchemaFileProvider> =

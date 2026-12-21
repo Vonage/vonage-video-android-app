@@ -11,10 +11,6 @@ import com.vonage.confighelper.service.ThemeColors
 import com.vonage.confighelper.service.VonageConfigHelper
 import java.awt.Color
 
-/**
- * Shows a color swatch in the gutter next to each hex color in the configured `theme.json`.
- * Clicking the swatch opens the IDE color picker, which writes the new value back.
- */
 class ThemeColorProvider : ElementColorProvider {
 
     override fun getColorFrom(element: PsiElement): Color? {
@@ -33,7 +29,6 @@ class ThemeColorProvider : ElementColorProvider {
             }
     }
 
-    /** The string literal [element] belongs to, when [element] is its token and it is in the theme file. */
     private fun themeStringLiteral(element: PsiElement): JsonStringLiteral? {
         if (element.node?.elementType != JsonElementTypes.DOUBLE_QUOTED_STRING) return null
         val literal = element.parent as? JsonStringLiteral

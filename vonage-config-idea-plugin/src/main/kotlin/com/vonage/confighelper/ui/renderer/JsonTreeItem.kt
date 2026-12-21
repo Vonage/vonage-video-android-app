@@ -3,10 +3,7 @@ package com.vonage.confighelper.ui.renderer
 import com.vonage.confighelper.model.JsonNode
 import javax.swing.tree.DefaultMutableTreeNode
 
-/**
- * Tree user object for a [JsonNode]. [path] holds the object keys from the root, or null for
- * nodes inside arrays, which cannot be edited from the tree.
- */
+/** [path] is null inside arrays, which cannot be edited from the tree. */
 internal data class JsonTreeItem(
     val node: JsonNode,
     val path: List<String>?,

@@ -29,13 +29,6 @@ import java.io.File
 import java.time.LocalTime
 import java.util.concurrent.atomic.AtomicBoolean
 
-/**
- * Watches the configured `app-config.json` and `theme.json`, runs the Gradle task that
- * regenerates code from each one (debounced, one run at a time), and keeps the plugin log.
- *
- * The VFS subscription and every coroutine are tied to the service's [CoroutineScope], which the
- * platform cancels when the project closes.
- */
 @Service(Service.Level.PROJECT)
 class VonageConfigService(
     private val project: Project,
@@ -53,7 +46,6 @@ class VonageConfigService(
     private val debouncedFiles = sortedSetOf<WatchedFile>()
     private var debounceJob: Job? = null
 
-    /** Starts watching files. Safe to call more than once. */
     fun start() {
         if (!started.compareAndSet(false, true)) return
         project.messageBus.connect(cs).subscribe(
@@ -64,7 +56,6 @@ class VonageConfigService(
         )
     }
 
-    /** Runs the Gradle tasks for [files] now, skipping the debounce. */
     fun runTasks(files: Set<WatchedFile>) {
         val batch = runQueue.request(files)
         if (batch == null) {
@@ -74,7 +65,6 @@ class VonageConfigService(
         }
     }
 
-    /** Parses [file] off the EDT and hands the result to [onLoaded] on the EDT. */
     fun loadTree(file: WatchedFile, onLoaded: (JsonNode) -> Unit) {
         cs.launch(Dispatchers.IO) {
             val node = settings.resolvedPath(file)
@@ -84,7 +74,6 @@ class VonageConfigService(
         }
     }
 
-    /** Applies changed settings: new paths, schema mappings and tool window availability. */
     fun onSettingsChanged() {
         JsonSchemaService.Impl.get(project).reset()
         val isVonageProject = settings.isVonageProject()

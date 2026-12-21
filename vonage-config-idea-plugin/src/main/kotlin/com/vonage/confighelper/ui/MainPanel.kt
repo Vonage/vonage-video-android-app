@@ -101,7 +101,6 @@ class MainPanel(
 
 class MainPanelToolWindowFactory : ToolWindowFactory, DumbAware {
 
-    /** Hidden in projects without the Vonage config files; settings changes re-evaluate this. */
     override fun shouldBeAvailable(project: Project): Boolean =
         VonageConfigHelper.getInstance(project).isVonageProject()
 

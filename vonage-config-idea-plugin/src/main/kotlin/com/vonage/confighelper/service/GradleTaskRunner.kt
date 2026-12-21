@@ -14,10 +14,6 @@ import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.openapi.vfs.VfsUtil
 import org.jetbrains.plugins.gradle.util.GradleConstants
 
-/**
- * Runs Gradle tasks through the IDE's Gradle integration, so they use the project's Gradle JDK
- * and settings and show up in the Build/Run tool window like any other Gradle run.
- */
 class GradleTaskRunner(
     private val project: Project,
 ) {
@@ -65,7 +61,6 @@ class GradleTaskRunner(
             }
     }
 
-    /** Re-imports the Gradle project so changed flavors and `BuildConfig` fields are picked up. */
     fun syncProject() {
         val basePath = project.basePath ?: return
         ExternalSystemUtil.refreshProject(
@@ -75,7 +70,6 @@ class GradleTaskRunner(
         )
     }
 
-    /** Makes the IDE see source files a task wrote outside the VFS (for example the theme). */
     fun refreshProjectFiles() {
         val basePath = project.basePath ?: return
         val root = LocalFileSystem.getInstance().findFileByPath(basePath) ?: return

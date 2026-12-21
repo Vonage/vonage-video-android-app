@@ -11,7 +11,6 @@ import com.vonage.confighelper.service.VonageConfigService
 import com.vonage.confighelper.ui.renderer.LogEntryRenderer
 import javax.swing.JComponent
 
-/** The plugin log, newest first. Rebuilt from the service on every change (on the EDT). */
 internal class LogPanel(
     project: Project,
     parentDisposable: Disposable,
