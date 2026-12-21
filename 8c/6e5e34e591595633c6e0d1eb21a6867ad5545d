@@ -1,0 +1,21 @@
+vonage-feature-video-effects/src/testEnabled/java/com/vonage/android/fx/data/CenterCropDecodeTest.kt
+  s_1e06a4f9dab3ba::t_f19210bfe62666 11
+vonage-feature-video-effects/build.gradle.kts
+  s_1e06a4f9dab3ba::t_7bf5f9841e95d7 26
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8c6e5e34e591595633c6e0d1eb21a6867ad5545d",
+  "prompts": {},
+  "sessions": {
+    "s_1e06a4f9dab3ba": {
+      "agent_id": {
+        "tool": "kiro",
+        "id": "sess_3811383b-3afb-4bd9-af74-2fc55e5017e7",
+        "model": "auto"
+      },
+      "human_author": "Manuel Vera <manuel.veranieto@vonage.com>"
+    }
+  }
+}
