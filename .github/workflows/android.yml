@@ -72,6 +72,18 @@ jobs:
         run: |
           ./gradlew :vonage-video-ui-compose:verifyRoborazziDebug
 
+      - name: Check release signing guards are wired
+        run: |
+          graph="$RUNNER_TEMP/release-graph.txt"
+          for task in assembleRelease bundleRelease; do
+            ./gradlew ":app:$task" --dry-run > "$graph"
+            grep -q ':app:checkReleaseSigning' "$graph" || { echo "::error::$task skips checkReleaseSigning"; exit 1; }
+          done
+          for task in publishReleaseBundle publishReleaseApk; do
+            ./gradlew ":app:$task" --dry-run > "$graph"
+            grep -q ':app:checkStoreSigning' "$graph" || { echo "::error::$task skips checkStoreSigning"; exit 1; }
+          done
+
 # Disabled temporally because some enterprise issues
 #      - name: Send report to sonar
 #        env:

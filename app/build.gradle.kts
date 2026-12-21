@@ -1,4 +1,3 @@
-import java.io.FileInputStream
 import java.util.Properties
 
 plugins {
@@ -38,6 +37,37 @@ val localProps = Properties()
 val localPropsFile = rootProject.file("local.properties")
 if (localPropsFile.exists()) {
     localPropsFile.inputStream().use { localProps.load(it) }
+}
+
+val keystorePropsFile = rootProject.file(".sign/keystore.properties")
+val requiredKeystoreKeys = listOf("keystore", "storePassword", "keyAlias", "keyPassword")
+val debugSignedRelease = providers.gradleProperty("vonage.debugSignedRelease").orNull.toBoolean()
+val keystoreProps = if (keystorePropsFile.exists()) {
+    Properties().apply { keystorePropsFile.inputStream().use { load(it) } }
+} else {
+    null
+}
+val missingKeystoreKeys = keystoreProps?.let { props ->
+    requiredKeystoreKeys.filter { props.getProperty(it).isNullOrBlank() }
+}.orEmpty()
+val storeKeystoreProps = keystoreProps?.takeIf { missingKeystoreKeys.isEmpty() }
+val storeSigningConfigured = storeKeystoreProps != null
+val releaseSigningError: String? = when {
+    missingKeystoreKeys.isNotEmpty() ->
+        "Release signing is misconfigured: .sign/keystore.properties has no value for " +
+            "${missingKeystoreKeys.joinToString()}. Fill them in, or delete the file to sign a " +
+            "non-store build with -Pvonage.debugSignedRelease=true."
+    keystoreProps == null && !debugSignedRelease ->
+        "Release signing is not configured: .sign/keystore.properties is missing. Add it with " +
+            "${requiredKeystoreKeys.joinToString()} to build a store release, or pass " +
+            "-Pvonage.debugSignedRelease=true to sign a non-store build with the committed debug key."
+    else -> null
+}
+val storePublishError: String? = releaseSigningError ?: if (!storeSigningConfigured) {
+    "Publishing needs the store keystore in .sign/keystore.properties. " +
+        "-Pvonage.debugSignedRelease=true only signs non-store builds."
+} else {
+    null
 }
 
 android {
@@ -190,36 +220,20 @@ android {
         }
     }
 
-    val signFile: File = rootProject.file(".sign/keystore.properties")
-    if (signFile.exists()) {
-        val properties = Properties()
-        properties.load(FileInputStream(signFile))
-
-        signingConfigs {
-            create("release") {
-                keyAlias = properties["keyAlias"] as? String
-                keyPassword = properties["keyPassword"] as? String
-                storeFile = rootProject.file(properties["keystore"] as String)
-                storePassword = properties["storePassword"] as? String
-            }
-        }
-    } else {
-        signingConfigs {
-            create("release") {
-                keyAlias = "androiddebugkey"
-                keyPassword = "android"
-                storeFile = rootProject.file(".sign/debug.keystore.jks")
-                storePassword = "android"
-            }
-        }
-    }
-
     signingConfigs {
         getByName("debug") {
             keyAlias = "androiddebugkey"
             keyPassword = "android"
             storeFile = rootProject.file(".sign/debug.keystore.jks")
             storePassword = "android"
+        }
+        storeKeystoreProps?.let { props ->
+            create("release") {
+                keyAlias = props.getProperty("keyAlias")
+                keyPassword = props.getProperty("keyPassword")
+                storeFile = rootProject.file(props.getProperty("keystore"))
+                storePassword = props.getProperty("storePassword")
+            }
         }
     }
 
@@ -245,7 +259,12 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            signingConfig = signingConfigs.getByName("release")
+            // Left null on error so the baseline profile build types fall back to the debug key.
+            signingConfig = when {
+                releaseSigningError != null -> null
+                storeSigningConfigured -> signingConfigs.getByName("release")
+                else -> signingConfigs.getByName("debug")
+            }
         }
     }
 
@@ -371,6 +390,28 @@ tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach 
 
 tasks.matching { it.name.startsWith("ksp") }.configureEach {
     dependsOn("generateVonageConfig")
+}
+
+// Play tasks upload from artifactDir without depending on bundleRelease, so they need their own guard.
+fun failingTask(name: String, message: String?) = message?.let { msg ->
+    tasks.register(name) {
+        description = "Fails because release signing is missing or incomplete."
+        doLast { throw GradleException(msg) }
+    }
+}
+val checkReleaseSigning = failingTask("checkReleaseSigning", releaseSigningError)
+val checkStoreSigning = failingTask("checkStoreSigning", storePublishError)
+androidComponents {
+    onVariants(selector().withBuildType("release")) { variant ->
+        val suffix = variant.name.replaceFirstChar(Char::uppercase)
+        val packagingTasks = setOf("package$suffix", "package${suffix}Bundle", "sign${suffix}Bundle")
+        val publishingTasks = setOf(
+            "publish${suffix}Bundle", "publish${suffix}Apk",
+            "upload${suffix}PrivateBundle", "upload${suffix}PrivateApk",
+        )
+        checkReleaseSigning?.let { check -> tasks.named { it in packagingTasks }.configureEach { dependsOn(check) } }
+        checkStoreSigning?.let { check -> tasks.named { it in publishingTasks }.configureEach { dependsOn(check) } }
+    }
 }
 
 kotlin {
