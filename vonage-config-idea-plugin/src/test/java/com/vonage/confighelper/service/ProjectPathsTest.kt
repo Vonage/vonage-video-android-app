@@ -32,13 +32,19 @@ class ProjectPathsTest {
     }
 
     @Test
-    fun `validate rejects blank, non-json and missing paths`() {
+    fun `validate rejects blank and non-json paths`() {
+        assertEquals("Path is required", ProjectPaths.validate("  "))
+        assertEquals("Must be a .json file", ProjectPaths.validate("app-config.yaml"))
+        assertNull(ProjectPaths.validate("missing.json"))
+    }
+
+    @Test
+    fun `missingFileWarning reports only files that do not exist`() {
         val base = tempFolder.root.path
         File(tempFolder.root, "app-config.json").writeText("{}")
 
-        assertEquals("Path is required", ProjectPaths.validate(base, "  "))
-        assertEquals("Must be a .json file", ProjectPaths.validate(base, "app-config.yaml"))
-        assertTrue(ProjectPaths.validate(base, "missing.json")!!.startsWith("File not found"))
-        assertNull(ProjectPaths.validate(base, "app-config.json"))
+        assertTrue(ProjectPaths.missingFileWarning(base, "theme.json")!!.startsWith("File not found"))
+        assertNull(ProjectPaths.missingFileWarning(base, "app-config.json"))
+        assertNull(ProjectPaths.missingFileWarning(null, "theme.json"))
     }
 }

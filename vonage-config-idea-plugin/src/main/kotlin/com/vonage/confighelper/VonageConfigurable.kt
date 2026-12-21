@@ -48,6 +48,7 @@ class VonageConfigurable(
         ) { file -> project.basePath?.let { ProjectPaths.relativize(it, file.path) } ?: file.path }
             .align(AlignX.FILL)
             .validationOnApply { field ->
-                ProjectPaths.validate(project.basePath, field.text)?.let { error(it) }
+                ProjectPaths.validate(field.text)?.let { error(it) }
+                    ?: ProjectPaths.missingFileWarning(project.basePath, field.text)?.let { warning(it) }
             }
 }

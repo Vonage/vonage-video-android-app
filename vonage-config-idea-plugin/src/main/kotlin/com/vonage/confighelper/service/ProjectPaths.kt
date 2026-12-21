@@ -21,14 +21,18 @@ object ProjectPaths {
         }
     }
 
-    fun validate(basePath: String?, settingPath: String): String? {
+    fun validate(settingPath: String): String? {
         val trimmed = settingPath.trim()
         return when {
             trimmed.isEmpty() -> "Path is required"
             !trimmed.endsWith(".json", ignoreCase = true) -> "Must be a .json file"
-            basePath == null -> null
-            !File(resolve(basePath, trimmed)).isFile -> "File not found: ${resolve(basePath, trimmed)}"
             else -> null
         }
+    }
+
+    /** Only a warning: a project may have just one of the files, which still activates the plugin. */
+    fun missingFileWarning(basePath: String?, settingPath: String): String? {
+        val resolved = basePath?.let { resolve(it, settingPath) } ?: return null
+        return if (File(resolved).isFile) null else "File not found: $resolved"
     }
 }

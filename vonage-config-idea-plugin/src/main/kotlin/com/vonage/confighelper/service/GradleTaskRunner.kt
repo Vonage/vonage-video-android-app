@@ -34,6 +34,19 @@ class GradleTaskRunner(
             externalSystemIdString = GradleConstants.SYSTEM_ID.id
         }
 
+        // runTask returns without calling back when this is null, which would leave the run queue busy.
+        val environment = ExternalSystemUtil.createExecutionEnvironment(
+            project,
+            GradleConstants.SYSTEM_ID,
+            settings,
+            DefaultRunExecutor.EXECUTOR_ID,
+        )
+        if (environment == null) {
+            onOutput("* What went wrong:\nThe IDE cannot run Gradle tasks for this project\n")
+            onFinished(false)
+            return
+        }
+
         val spec = TaskExecutionSpec.create()
             .withProject(project)
             .withSystemId(GradleConstants.SYSTEM_ID)
@@ -53,7 +66,7 @@ class GradleTaskRunner(
             })
             .build()
 
-        // A run that fails to start must still report back, or the run queue stays busy forever.
+        // Setup errors are thrown instead of reported through the callback.
         runCatching { ExternalSystemUtil.runTask(spec) }
             .onFailure { error ->
                 onOutput("* What went wrong:\n${error.message ?: error.javaClass.name}\n")
