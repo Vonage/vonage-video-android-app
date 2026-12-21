@@ -1,0 +1,118 @@
+vonage-config-idea-plugin/src/main/kotlin/com/vonage/confighelper/ui/MainPanel.kt
+  s_69ba76b4d5946a::t_8e0ce22b335bf8 5,9,11-12,16,20-25,31,34-49,55-62,64-65,69-84,86-87,89-90,92,96-99,102-107,109-110
+vonage-config-idea-plugin/src/main/kotlin/com/vonage/confighelper/service/ThemeColors.kt
+  s_69ba76b4d5946a::t_f49cec2cca8c9e 15-17
+  s_69ba76b4d5946a::t_13c9eadbdef100 1-14,18-27,29
+  s_69ba76b4d5946a::t_133dd6d3e34859 28
+README.md
+  s_69ba76b4d5946a::t_0a6dc9d538589f 106
+vonage-config-idea-plugin/src/main/kotlin/com/vonage/confighelper/VonageConfigurable.kt
+  s_69ba76b4d5946a::t_907be840f3006c 3-4,6-11,13,17-36,40-41,44-52
+vonage-config-idea-plugin/build.gradle.kts
+  s_69ba76b4d5946a::t_15b2ff2fbc2e8b 17-22
+  s_69ba76b4d5946a::t_cdb0736e57bba2 47
+vonage-config-idea-plugin/src/main/kotlin/com/vonage/confighelper/service/VonageConfigHelper.kt
+  s_69ba76b4d5946a::t_1268cda696142b 9-10,17-19,24-25,35-48,50-52,56
+vonage-config-idea-plugin/src/main/kotlin/com/vonage/confighelper/ui/renderer/ConfigTreeCellRenderer.kt
+  s_69ba76b4d5946a::t_a4cf5616e07977 3-5,7,10-25,27-29,31-41,44-45,47-55
+  s_69ba76b4d5946a::t_5d975797cfe186 1-2
+  s_69ba76b4d5946a::t_a403cc563af9fe 6
+  s_69ba76b4d5946a::t_d74dd3e61fa655 8-9
+  s_69ba76b4d5946a::t_866214aa18fffd 26
+  s_69ba76b4d5946a::t_33fab4687af3a6 30
+  s_69ba76b4d5946a::t_7ae431484c980c 42-43
+  s_69ba76b4d5946a::t_080d83bc08cebc 46
+vonage-config-idea-plugin/src/main/kotlin/com/vonage/confighelper/service/ConfigEditor.kt
+  s_69ba76b4d5946a::t_71f39546c75bd3 26,28
+  s_69ba76b4d5946a::t_0613dd6522385d 1-25,27,29-46
+vonage-config-idea-plugin/src/test/java/com/vonage/confighelper/service/WatchedFileMatcherTest.kt
+  s_69ba76b4d5946a::t_539cf560bb843c 1-34
+vonage-config-idea-plugin/src/main/kotlin/com/vonage/confighelper/model/LogEntry.kt
+  s_69ba76b4d5946a::t_5d630e7f1e29a7 3,6
+vonage-config-idea-plugin/src/main/kotlin/com/vonage/confighelper/VonageStartupActivity.kt
+  s_69ba76b4d5946a::t_75e7e7f53b9b93 1-16
+vonage-config-idea-plugin/src/test/java/com/vonage/confighelper/service/ThemeColorsTest.kt
+  s_69ba76b4d5946a::t_96d4765576a855 1-29
+vonage-config-idea-plugin/src/main/resources/META-INF/plugin.xml
+  s_69ba76b4d5946a::t_e6933899544928 8-18,22,28,30-39
+vonage-config-idea-plugin/src/main/kotlin/com/vonage/confighelper/model/JsonNode.kt
+  s_69ba76b4d5946a::t_a540c6b3b63cdc 18-19,26-32
+vonage-config-idea-plugin/src/test/java/com/vonage/confighelper/service/GradleRunQueueTest.kt
+  s_69ba76b4d5946a::t_4d7b37fcbc5163 1-46
+vonage-config-idea-plugin/src/main/kotlin/com/vonage/confighelper/editor/VonageJsonSchemaProviderFactory.kt
+  s_69ba76b4d5946a::t_ddeee433dc3ba7 1-42
+vonage-config-idea-plugin/src/test/java/com/vonage/confighelper/service/GradleOutputTest.kt
+  s_69ba76b4d5946a::t_be9bf90392db0d 1-42
+vonage-config-idea-plugin/src/main/kotlin/com/vonage/confighelper/service/VonageConfigEvents.kt
+  s_69ba76b4d5946a::t_0ed134b3fa03e8 1-8,11-20
+  s_69ba76b4d5946a::t_ca448e3a5bcaf6 9-10
+vonage-config-idea-plugin/README.md
+  s_69ba76b4d5946a::t_0864ac334abe4a 3-21,25-26,28,36,41,43-46,48,50-52
+vonage-config-idea-plugin/src/main/kotlin/com/vonage/confighelper/service/GradleTaskRunner.kt
+  s_69ba76b4d5946a::t_8b5b87875d56cb 41-45
+  s_69ba76b4d5946a::t_6826326ee8ccf2 60-65
+  s_69ba76b4d5946a::t_f0c1a07cf7d402 1-40,46-59,66-84
+vonage-config-idea-plugin/src/main/kotlin/com/vonage/confighelper/service/WatchedFileMatcher.kt
+  s_69ba76b4d5946a::t_983e0463d088d9 1-20
+vonage-config-idea-plugin/src/main/kotlin/com/vonage/confighelper/ui/tab/JsonFileTab.kt
+  s_69ba76b4d5946a::t_d5cef8bdcea356 1-102
+vonage-config-idea-plugin/src/main/kotlin/com/vonage/confighelper/model/WatchedFile.kt
+  s_69ba76b4d5946a::t_0cf3b1c4795bfd 1-25
+vonage-config-idea-plugin/src/test/java/com/vonage/confighelper/ui/JsonTreeItemTest.kt
+  s_69ba76b4d5946a::t_c5c8bce5547555 1-39
+vonage-config-idea-plugin/src/main/kotlin/com/vonage/confighelper/service/GradleOutput.kt
+  s_69ba76b4d5946a::t_221eeaaf7dd14a 1-52
+vonage-config-idea-plugin/src/main/kotlin/com/vonage/confighelper/service/GradleRunQueue.kt
+  s_69ba76b4d5946a::t_87976894f934c4 1-37
+vonage-config-idea-plugin/src/main/kotlin/com/vonage/confighelper/ui/renderer/ColorPreviewTreeCellRenderer.kt
+  s_69ba76b4d5946a::t_9aeb47cc50710a 4,31-33,39-40
+docs/CONFIGURATION.md
+  s_69ba76b4d5946a::t_dde9ad0f9308a3 38
+vonage-config-idea-plugin/src/main/kotlin/com/vonage/confighelper/service/VonageConfigService.kt
+  s_69ba76b4d5946a::t_a3601852d2e936 152-153
+  s_69ba76b4d5946a::t_359a83bc2c24e8 1-151,154-165,167-184
+  s_69ba76b4d5946a::t_e9aa5274c7777b 166
+vonage-config-idea-plugin/src/main/kotlin/com/vonage/confighelper/ui/renderer/LogEntryRenderer.kt
+  s_69ba76b4d5946a::t_836a03384b39c1 1-39
+vonage-config-idea-plugin/src/main/kotlin/com/vonage/confighelper/service/ProjectPaths.kt
+  s_69ba76b4d5946a::t_0a2c181b546061 1-40
+vonage-config-idea-plugin/src/main/kotlin/com/vonage/confighelper/ui/LogPanel.kt
+  s_69ba76b4d5946a::t_f1616d0546c98d 1-41
+vonage-config-idea-plugin/src/test/java/com/vonage/confighelper/service/JsonParserServiceTest.kt
+  s_69ba76b4d5946a::t_0b421024e85ecc 180-198
+vonage-config-idea-plugin/src/main/kotlin/com/vonage/confighelper/service/JsonParserService.kt
+  s_69ba76b4d5946a::t_6ffa6a5372c421 58-62,64-65
+  s_69ba76b4d5946a::t_528b95cb42f253 7,10
+vonage-config-idea-plugin/src/test/java/com/vonage/confighelper/service/ProjectPathsTest.kt
+  s_69ba76b4d5946a::t_9b2edf18394e85 1-44
+vonage-config-idea-plugin/src/test/java/com/vonage/confighelper/editor/EditorFeaturesTest.kt
+  s_69ba76b4d5946a::t_ca5e26ef233098 1-92
+  s_69ba76b4d5946a::t_1d630fb7a4c037 93
+.claude/skills/configure/SKILL.md
+  s_69ba76b4d5946a::t_08016ac853b99c 18
+vonage-config-idea-plugin/src/main/kotlin/com/vonage/confighelper/editor/ThemeColorProvider.kt
+  s_69ba76b4d5946a::t_50f1360f2a6888 1-38,42-47
+  s_69ba76b4d5946a::t_ba017599b1433b 39,41
+  s_69ba76b4d5946a::t_0c1e68c5fbcecc 40
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3db39f5e9197268ec391694b2c477e1b1fc10de3",
+  "prompts": {},
+  "humans": {
+    "h_25498f8d57a266": {
+      "author": "Manuel Vera <manuel.veranieto@vonage.com>"
+    }
+  },
+  "sessions": {
+    "s_69ba76b4d5946a": {
+      "agent_id": {
+        "tool": "kiro",
+        "id": "sess_ec44b67f-079a-4e91-960c-457afe929bb6",
+        "model": "auto"
+      },
+      "human_author": "Manuel Vera <manuel.veranieto@vonage.com>"
+    }
+  }
+}
