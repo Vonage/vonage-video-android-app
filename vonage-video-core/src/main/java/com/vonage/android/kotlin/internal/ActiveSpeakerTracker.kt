@@ -45,9 +45,6 @@ data class ActiveSpeakerChangedPayload(
  * Continuously monitors audio levels and determines the active speaker based on
  * a threshold. Emits events when the active speaker changes.
  *
- * Safe to call from any thread: all tracker state is read and written on a single-threaded
- * view of [dispatcher].
- *
  * @param throttleTimeMs Minimum time between speaker change calculations (default 1000ms)
  * @param coroutineScope Scope for running audio level calculations
  * @param dispatcher Dispatcher that tracker state is confined to, one task at a time
@@ -119,7 +116,7 @@ class ActiveSpeakerTracker(
         _activeSpeakerChanges.emit(payload)
     }
 
-    /** Must run on [stateDispatcher]. Returns the change to publish, or null when nothing changed. */
+    /** Must run on [stateDispatcher]. */
     private fun updateActiveSpeaker(): ActiveSpeakerChangedPayload? {
         var maxMovingAvg = 0F
         var maxSubscriberId: String? = null

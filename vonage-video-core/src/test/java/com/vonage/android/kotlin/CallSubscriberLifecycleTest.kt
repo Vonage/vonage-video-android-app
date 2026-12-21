@@ -1,25 +1,33 @@
 package com.vonage.android.kotlin
 
 import app.cash.turbine.test
+import com.vonage.android.kotlin.internal.ActiveSpeakerChangedPayload
+import com.vonage.android.kotlin.internal.ActiveSpeakerInfo
+import com.vonage.android.kotlin.internal.ActiveSpeakerTracker
+import com.vonage.android.kotlin.sdk.VonageAudioLevelListener
 import com.vonage.android.kotlin.sdk.VonageStream
 import com.vonage.android.kotlin.sdk.VonageSubscriber
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
-/**
- * Subscriber lifecycle tests for [Call]: a stream dropped while its subscriber is still
- * being created must not leave a participant behind or leak the subscriber.
- */
 @OptIn(ExperimentalCoroutinesApi::class)
 class CallSubscriberLifecycleTest : CallTestBase() {
 
     private fun subscriberFor(stream: VonageStream): VonageSubscriber =
         mockk(relaxed = true) { every { this@mockk.stream } returns stream }
+
+    private fun relaxedTracker(): ActiveSpeakerTracker = mockk(relaxed = true) {
+        every { activeSpeakerChanges } returns MutableSharedFlow<ActiveSpeakerChangedPayload>()
+        every { currentActiveSpeaker } returns MutableStateFlow(ActiveSpeakerInfo(null, 0F))
+    }
 
     @Test
     fun `given stream dropped before subscriber creation runs THEN no participant is added and nothing leaks`() =
@@ -47,7 +55,6 @@ class CallSubscriberLifecycleTest : CallTestBase() {
             val stream = createVonageStream("sub-1", "Alice")
             val subscriber = subscriberFor(stream)
             every { mockSession.subscribe(any(), any()) } answers {
-                // The drop arrives after the SDK created the subscriber but before Call registered it.
                 capturedSessionListener!!.onStreamDropped(stream)
                 subscriber
             }
@@ -64,7 +71,100 @@ class CallSubscriberLifecycleTest : CallTestBase() {
         }
 
     @Test
-    fun `given stream dropped after subscriber is added THEN participant is removed and subscriber released once`() =
+    fun `given stream dropped twice after subscriber is added THEN participant is removed and subscriber released once`() =
+        runTest(testDispatcher) {
+            val stream = createVonageStream("sub-1", "Alice")
+            val subscriber = subscriberFor(stream)
+            var audioLevelListener: VonageAudioLevelListener? = null
+            every { subscriber.setAudioLevelListener(any()) } answers {
+                firstArg<VonageAudioLevelListener?>()?.let { audioLevelListener = it }
+            }
+            every { mockSession.subscribe(any(), any()) } returns subscriber
+            val tracker = relaxedTracker()
+            val call = createCallWithTracker(tracker)
+
+            call.connect(mockContext).test {
+                capturedSessionListener!!.onStreamReceived(stream)
+                runCurrent()
+                assertEquals(1, call.participantsCount.value)
+
+                capturedSessionListener!!.onStreamDropped(stream)
+                capturedSessionListener!!.onStreamDropped(stream)
+                runCurrent()
+                audioLevelListener!!.onAudioLevelUpdated(1F)
+                callScheduler.advanceTimeBy(AUDIO_LEVEL_SETTLE_MILLIS)
+                runCurrent()
+
+                assertEquals(0, call.participantsCount.value)
+                verify(exactly = 1) { mockSession.unsubscribe(subscriber) }
+                coVerify(exactly = 0) { tracker.onSubscriberAudioLevelUpdated("sub-1", more(0F)) }
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
+    fun `given stream received twice without a drop THEN the second subscriber replaces the first`() =
+        runTest(testDispatcher) {
+            val stream = createVonageStream("sub-1", "Alice")
+            val firstSubscriber = subscriberFor(stream)
+            val secondSubscriber = subscriberFor(stream)
+            every { mockSession.subscribe(any(), any()) } returnsMany listOf(firstSubscriber, secondSubscriber)
+            val call = createCall()
+
+            call.connect(mockContext).test {
+                capturedSessionListener!!.onStreamReceived(stream)
+                runCurrent()
+                capturedSessionListener!!.onStreamReceived(stream)
+                runCurrent()
+
+                assertEquals(1, call.participantsCount.value)
+                verify(exactly = 1) { mockSession.unsubscribe(firstSubscriber) }
+                verify(exactly = 0) { mockSession.unsubscribe(secondSubscriber) }
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
+    fun `given stream re-received while the previous subscriber is live THEN the old release keeps the new tracker entry`() =
+        runTest(testDispatcher) {
+            val stream = createVonageStream("sub-1", "Alice")
+            every { mockSession.subscribe(any(), any()) } returnsMany listOf(subscriberFor(stream), subscriberFor(stream))
+            val tracker = relaxedTracker()
+            val call = createCallWithTracker(tracker)
+
+            call.connect(mockContext).test {
+                capturedSessionListener!!.onStreamReceived(stream)
+                runCurrent()
+                capturedSessionListener!!.onStreamReceived(stream)
+                runCurrent()
+
+                assertEquals(1, call.participantsCount.value)
+                coVerify(exactly = 0) { tracker.onSubscriberDestroyed("sub-1") }
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
+    fun `given subscriber configuration fails after subscribe THEN subscriber is unsubscribed and no participant is added`() =
+        runTest(testDispatcher) {
+            val stream = createVonageStream("sub-1", "Alice")
+            val subscriber = subscriberFor(stream)
+            every { subscriber.setCaptionsListener(any()) } throws IllegalStateException("captions unavailable")
+            every { mockSession.subscribe(any(), any()) } returns subscriber
+            val call = createCall()
+
+            call.connect(mockContext).test {
+                capturedSessionListener!!.onStreamReceived(stream)
+                runCurrent()
+
+                assertEquals(0, call.participantsCount.value)
+                verify(exactly = 1) { mockSession.unsubscribe(subscriber) }
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
+    fun `given endSession with a live subscriber THEN Call does not unsubscribe it`() =
         runTest(testDispatcher) {
             val stream = createVonageStream("sub-1", "Alice")
             val subscriber = subscriberFor(stream)
@@ -76,12 +176,11 @@ class CallSubscriberLifecycleTest : CallTestBase() {
                 runCurrent()
                 assertEquals(1, call.participantsCount.value)
 
-                capturedSessionListener!!.onStreamDropped(stream)
-                capturedSessionListener!!.onStreamDropped(stream)
+                call.endSession()
                 runCurrent()
 
-                assertEquals(0, call.participantsCount.value)
-                verify(exactly = 1) { mockSession.unsubscribe(subscriber) }
+                verify(exactly = 1) { mockSession.disconnect() }
+                verify(exactly = 0) { mockSession.unsubscribe(subscriber) }
                 cancelAndIgnoreRemainingEvents()
             }
         }
@@ -116,4 +215,9 @@ class CallSubscriberLifecycleTest : CallTestBase() {
                 cancelAndIgnoreRemainingEvents()
             }
         }
+
+    private companion object {
+        // Past the 100ms audio-level sample period.
+        const val AUDIO_LEVEL_SETTLE_MILLIS = 500L
+    }
 }
