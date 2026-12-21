@@ -1,0 +1,14 @@
+.github/workflows/publish-play-store.yml
+  h_25498f8d57a266 15,17-20,37,52-61,66-69,81
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "748a695fedf450cf833ee98c6d88f08d17e47d0a",
+  "prompts": {},
+  "humans": {
+    "h_25498f8d57a266": {
+      "author": "Manuel Vera <manuel.veranieto@vonage.com>"
+    }
+  }
+}
