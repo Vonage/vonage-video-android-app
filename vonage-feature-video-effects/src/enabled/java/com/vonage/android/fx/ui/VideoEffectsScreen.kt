@@ -53,6 +53,7 @@ import com.vonage.android.compose.vivid.icons.line.Blur as LineBlur
 import com.vonage.android.compose.vivid.icons.line.BlurOff
 import com.vonage.android.compose.vivid.icons.line.Close
 import com.vonage.android.compose.vivid.icons.solid.Blur as SolidBlur
+import com.vonage.android.fx.data.calculateInSampleSize
 import com.vonage.android.kotlin.model.VideoEffect
 import com.vonage.android.videofx.R
 import kotlinx.collections.immutable.ImmutableList
@@ -299,7 +300,12 @@ private fun BackgroundThumbnail(
                     runCatching {
                         val opts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
                         BitmapFactory.decodeFile(path, opts)
-                        opts.inSampleSize = calculateInSampleSize(opts, THUMBNAIL_TARGET_PX, THUMBNAIL_TARGET_PX)
+                        opts.inSampleSize = calculateInSampleSize(
+                            opts.outWidth,
+                            opts.outHeight,
+                            THUMBNAIL_TARGET_PX,
+                            THUMBNAIL_TARGET_PX,
+                        )
                         opts.inJustDecodeBounds = false
                         BitmapFactory.decodeFile(path, opts)
                     }.getOrNull()
@@ -433,21 +439,4 @@ internal fun VideoEffectsScreenLandscapePreview() {
             onDeleteBackground = {},
         )
     }
-}
-
-/**
- * Calculates the largest power-of-2 [BitmapFactory.Options.inSampleSize] such that the decoded
- * bitmap is still at least [reqWidth] × [reqHeight] pixels. This avoids loading the full
- * high-resolution file into memory when only a small thumbnail is needed.
- */
-private fun calculateInSampleSize(opts: BitmapFactory.Options, reqWidth: Int, reqHeight: Int): Int {
-    var sampleSize = 1
-    if (opts.outHeight > reqHeight || opts.outWidth > reqWidth) {
-        val halfH = opts.outHeight / 2
-        val halfW = opts.outWidth / 2
-        while (halfH / sampleSize >= reqHeight && halfW / sampleSize >= reqWidth) {
-            sampleSize *= 2
-        }
-    }
-    return sampleSize
 }

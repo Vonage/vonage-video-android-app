@@ -1,7 +1,9 @@
 package com.vonage.android.fx.data
 
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import com.vonage.android.kotlin.model.CaptureResolution
+import java.io.InputStream
 
 /**
  * Returns the portrait (width x height) dimensions for the given [CaptureResolution].
@@ -55,4 +57,36 @@ internal fun Bitmap.centerCropTo(targetWidth: Int, targetHeight: Int): Bitmap {
     val scaled = Bitmap.createScaledBitmap(cropped, targetWidth, targetHeight, true)
     if (cropped !== this) cropped.recycle() // recycle the intermediate crop; caller owns `this`
     return scaled
+}
+
+/**
+ * Returns the largest power-of-two [BitmapFactory.Options.inSampleSize] that still decodes a
+ * [srcWidth] × [srcHeight] image to at least [reqWidth] × [reqHeight], so a later center-crop
+ * never has to upscale.
+ */
+internal fun calculateInSampleSize(srcWidth: Int, srcHeight: Int, reqWidth: Int, reqHeight: Int): Int {
+    var sampleSize = 1
+    while (srcWidth / (sampleSize * 2) >= reqWidth && srcHeight / (sampleSize * 2) >= reqHeight) {
+        sampleSize *= 2
+    }
+    return sampleSize
+}
+
+/**
+ * Decodes the image provided by [openStream] subsampled with [calculateInSampleSize], so the full
+ * resolution bitmap is never allocated. [openStream] is called twice (bounds pass, then pixels),
+ * because content-resolver streams cannot be rewound.
+ *
+ * @return The decoded bitmap, or `null` if the stream is unavailable or not a decodable image.
+ */
+internal fun decodeSampledBitmap(reqWidth: Int, reqHeight: Int, openStream: () -> InputStream?): Bitmap? {
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    val boundsStream = openStream() ?: return null
+    boundsStream.use { BitmapFactory.decodeStream(it, null, bounds) }
+    if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+
+    val options = BitmapFactory.Options().apply {
+        inSampleSize = calculateInSampleSize(bounds.outWidth, bounds.outHeight, reqWidth, reqHeight)
+    }
+    return openStream()?.use { BitmapFactory.decodeStream(it, null, options) }
 }
