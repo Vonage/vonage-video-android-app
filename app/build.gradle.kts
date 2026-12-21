@@ -1,4 +1,3 @@
-import java.io.FileInputStream
 import java.util.Properties
 
 plugins {
@@ -38,6 +37,32 @@ val localProps = Properties()
 val localPropsFile = rootProject.file("local.properties")
 if (localPropsFile.exists()) {
     localPropsFile.inputStream().use { localProps.load(it) }
+}
+
+// Store release signing comes from .sign/keystore.properties (written by publish-play-store.yml).
+// Without it, release packaging fails unless -Pvonage.debugSignedRelease=true opts in to the
+// committed debug key for non-store builds, such as the Maestro CI build.
+val keystorePropsFile = rootProject.file(".sign/keystore.properties")
+val requiredKeystoreKeys = listOf("keystore", "storePassword", "keyAlias", "keyPassword")
+val debugSignedRelease = providers.gradleProperty("vonage.debugSignedRelease").orNull.toBoolean()
+val keystoreProps = if (keystorePropsFile.exists()) {
+    Properties().apply { keystorePropsFile.inputStream().use { load(it) } }
+} else {
+    null
+}
+val missingKeystoreKeys = keystoreProps?.let { props ->
+    requiredKeystoreKeys.filter { props.getProperty(it).isNullOrBlank() }
+}.orEmpty()
+val releaseKeystoreProps = keystoreProps?.takeIf { missingKeystoreKeys.isEmpty() }
+val releaseSigningError: String? = when {
+    missingKeystoreKeys.isNotEmpty() ->
+        "Release signing is misconfigured: .sign/keystore.properties is missing " +
+            "${missingKeystoreKeys.joinToString()} (required: ${requiredKeystoreKeys.joinToString()})."
+    keystoreProps == null && !debugSignedRelease ->
+        "Release signing is not configured: .sign/keystore.properties is missing. Add it with " +
+            "${requiredKeystoreKeys.joinToString()} to build a store release, or pass " +
+            "-Pvonage.debugSignedRelease=true to sign a non-store build with the committed debug key."
+    else -> null
 }
 
 android {
@@ -190,20 +215,16 @@ android {
         }
     }
 
-    val signFile: File = rootProject.file(".sign/keystore.properties")
-    if (signFile.exists()) {
-        val properties = Properties()
-        properties.load(FileInputStream(signFile))
-
+    if (releaseKeystoreProps != null) {
         signingConfigs {
             create("release") {
-                keyAlias = properties["keyAlias"] as? String
-                keyPassword = properties["keyPassword"] as? String
-                storeFile = rootProject.file(properties["keystore"] as String)
-                storePassword = properties["storePassword"] as? String
+                keyAlias = releaseKeystoreProps.getProperty("keyAlias")
+                keyPassword = releaseKeystoreProps.getProperty("keyPassword")
+                storeFile = rootProject.file(releaseKeystoreProps.getProperty("keystore"))
+                storePassword = releaseKeystoreProps.getProperty("storePassword")
             }
         }
-    } else {
+    } else if (keystoreProps == null && debugSignedRelease) {
         signingConfigs {
             create("release") {
                 keyAlias = "androiddebugkey"
@@ -245,7 +266,9 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            signingConfig = signingConfigs.getByName("release")
+            // Left unset when release signing is missing: the baseline profile build types then fall
+            // back to the debug key, and checkReleaseSigning fails the release packaging tasks.
+            signingConfig = signingConfigs.findByName("release")
         }
     }
 
@@ -371,6 +394,21 @@ tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach 
 
 tasks.matching { it.name.startsWith("ksp") }.configureEach {
     dependsOn("generateVonageConfig")
+}
+
+// Fails only when release packaging runs, so debug builds, tests, lint and IDE sync still work.
+releaseSigningError?.let { error ->
+    val checkReleaseSigning = tasks.register("checkReleaseSigning") {
+        description = "Fails because release signing is not configured."
+        doLast { throw GradleException(error) }
+    }
+    androidComponents {
+        onVariants(selector().withBuildType("release")) { variant ->
+            val variantName = variant.name.replaceFirstChar(Char::uppercase)
+            val signingTasks = setOf("package$variantName", "package${variantName}Bundle", "sign${variantName}Bundle")
+            tasks.named { it in signingTasks }.configureEach { dependsOn(checkReleaseSigning) }
+        }
+    }
 }
 
 kotlin {

@@ -131,11 +131,13 @@ jobs:
           }
           EOF
 
-      - name: Build release APK (minified, signed with fallback debug key)
+      - name: Build release APK (minified, signed with the debug key)
         run: |
           # -Pvonage.e2eHooks=true enables the Maestro launch-argument hooks (fake 401, fake
           # Okta sign-in) in this release build only; store release builds ignore them.
-          ./gradlew :app:assembleRelease -Pvonage.e2eHooks=true --stacktrace
+          # -Pvonage.debugSignedRelease=true signs it with the committed debug key, as CI has no
+          # release keystore.
+          ./gradlew :app:assembleRelease -Pvonage.e2eHooks=true -Pvonage.debugSignedRelease=true --stacktrace
 
       - name: AVD cache
         uses: actions/cache@v4
