@@ -1,0 +1,19 @@
+.github/workflows/android.yml
+  s_1e06a4f9dab3ba::t_b8c693e2b3e814 71-76
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "9af15aaea4e87f754485cc187b03d1837b6234ff",
+  "prompts": {},
+  "sessions": {
+    "s_1e06a4f9dab3ba": {
+      "agent_id": {
+        "tool": "kiro",
+        "id": "sess_3811383b-3afb-4bd9-af74-2fc55e5017e7",
+        "model": "auto"
+      },
+      "human_author": "Manuel Vera <manuel.veranieto@vonage.com>"
+    }
+  }
+}
