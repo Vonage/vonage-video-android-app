@@ -10,28 +10,36 @@ import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
-// Top half red, bottom half blue, so tests can tell whether an image was rotated.
 internal object ImageFixtures {
+
+    const val TOP_LEFT = Color.RED
+    const val TOP_RIGHT = Color.GREEN
+    const val BOTTOM_LEFT = Color.BLUE
+    const val BOTTOM_RIGHT = Color.YELLOW
 
     val photo48Mp: File by lazy { jpeg(width = 8000, height = 6000) }
     val panorama: File by lazy { jpeg(width = 20000, height = 1500) }
-    val photo48MpRotated90: File by lazy {
-        photo48Mp.copyTo(tempFile(".jpg"), overwrite = true).also { file ->
-            ExifInterface(file).apply {
-                setAttribute(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_ROTATE_90.toString())
-                saveAttributes()
-            }
-        }
-    }
 
     // BitmapRegionDecoder rejects BMP, so this exercises the whole-image fallback.
     val panoramaBmp: File by lazy { rle8Bmp(width = 20000, height = 1500) }
 
+    fun photo48MpWithOrientation(orientation: Int): File =
+        photo48Mp.copyTo(tempFile(".jpg"), overwrite = true).also { file ->
+            ExifInterface(file).apply {
+                setAttribute(ExifInterface.TAG_ORIENTATION, orientation.toString())
+                saveAttributes()
+            }
+        }
+
     private fun jpeg(width: Int, height: Int): File {
         val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.RGB_565)
+        val midX = width / 2f
+        val midY = height / 2f
         Canvas(bitmap).apply {
-            drawColor(Color.BLUE)
-            drawRect(0f, 0f, width.toFloat(), height / 2f, Paint().apply { color = Color.RED })
+            drawRect(0f, 0f, midX, midY, Paint().apply { color = TOP_LEFT })
+            drawRect(midX, 0f, width.toFloat(), midY, Paint().apply { color = TOP_RIGHT })
+            drawRect(0f, midY, midX, height.toFloat(), Paint().apply { color = BOTTOM_LEFT })
+            drawRect(midX, midY, width.toFloat(), height.toFloat(), Paint().apply { color = BOTTOM_RIGHT })
         }
         val file = tempFile(".jpg")
         file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, 90, it) }

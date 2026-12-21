@@ -73,9 +73,10 @@ class DefaultUserBackgroundRepository(
 
             val (targetW, targetH) = portraitDimensionsFor(captureResolution)
             val openStream = { context.contentResolver.openInputStream(uri) }
+            val openFd = { context.contentResolver.openFileDescriptor(uri, "r") }
             val (srcW, srcH) = decodeImageBounds(openStream) ?: return@withContext null
             ensureActive()
-            val bitmap = decodeCenterCropped(srcW, srcH, targetW, targetH, openStream)
+            val bitmap = decodeCenterCropped(srcW, srcH, targetW, targetH, openStream, openFd)
                 ?: return@withContext null
 
             val id = "$USER_ID_PREFIX${System.currentTimeMillis()}"

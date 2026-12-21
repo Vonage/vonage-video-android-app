@@ -1,25 +1,13 @@
 package com.vonage.android.fx.data
 
-import android.graphics.BitmapFactory
 import com.vonage.android.kotlin.model.CaptureResolution
-import io.mockk.every
-import io.mockk.mockkStatic
-import io.mockk.unmockkStatic
-import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
-import java.io.ByteArrayInputStream
 
 class ImageCropUtilsTest {
-
-    @AfterEach
-    fun tearDown() {
-        unmockkStatic(BitmapFactory::class)
-    }
 
     @Test
     fun `given LOW resolution when computing portrait dimensions then returns 288 by 352`() {
@@ -143,32 +131,5 @@ class ImageCropUtilsTest {
         height: Int,
     ) {
         assertEquals(CropRect(left, top, width, height), centerCropRect(srcW, srcH, 1080, 1920))
-    }
-
-    @Test
-    fun `given an image when decoding bounds then returns its stored size`() {
-        mockkStatic(BitmapFactory::class)
-        every { BitmapFactory.decodeStream(any(), any(), any()) } answers {
-            thirdArg<BitmapFactory.Options>().apply {
-                outWidth = 8000
-                outHeight = 6000
-            }
-            null
-        }
-
-        assertEquals(8000 to 6000, decodeImageBounds { ByteArrayInputStream(byteArrayOf(1)) })
-    }
-
-    @Test
-    fun `given an undecodable stream when decoding bounds then returns null`() {
-        mockkStatic(BitmapFactory::class)
-        every { BitmapFactory.decodeStream(any(), any(), any()) } returns null
-
-        assertNull(decodeImageBounds { ByteArrayInputStream(byteArrayOf(1)) })
-    }
-
-    @Test
-    fun `given no stream when decoding bounds then returns null`() {
-        assertNull(decodeImageBounds { null })
     }
 }

@@ -23,11 +23,7 @@ android {
     }
 
     testOptions {
-        unitTests {
-            // Lets plain JUnit tests construct Android stubs such as BitmapFactory.Options.
-            isReturnDefaultValues = true
-            all { it.useJUnitPlatform() }
-        }
+        unitTests.all { it.useJUnitPlatform() }
     }
 
     flavorDimensions += "videofx"

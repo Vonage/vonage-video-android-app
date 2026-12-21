@@ -76,8 +76,7 @@ class ImageProcessor @Inject constructor(
     private companion object {
         const val PNG_QUALITY = 100
 
-        // Keeps FHD+ screenshots (up to 2400 px tall) at native size while a 48 MP photo
-        // (8000x6000) decodes at 2000x1500 (~12 MB) instead of ~192 MB.
+        // Keeps FHD+ screenshots (up to 2400 px) at native size.
         const val MAX_ATTACHMENT_DIMENSION_PX = 2560
     }
 }
@@ -85,7 +84,7 @@ class ImageProcessor @Inject constructor(
 internal fun calculateInSampleSizeToFit(width: Int, height: Int, maxDimension: Int): Int {
     val longestSide = maxOf(width, height)
     var sampleSize = 1
-    // Decoders round partial blocks up, so compare against the ceiling of the sampled size.
+    // Round up, as JPEG scaling does.
     while ((longestSide + sampleSize - 1) / sampleSize > maxDimension) {
         sampleSize *= 2
     }

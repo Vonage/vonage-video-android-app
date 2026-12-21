@@ -6,6 +6,7 @@ import android.graphics.BitmapRegionDecoder
 import android.graphics.Matrix
 import android.graphics.Rect
 import android.os.Build
+import android.os.ParcelFileDescriptor
 import androidx.exifinterface.media.ExifInterface
 import com.vonage.android.kotlin.model.CaptureResolution
 import java.io.IOException
@@ -77,7 +78,7 @@ internal fun calculateInSampleSizeToCover(srcWidth: Int, srcHeight: Int, reqWidt
 internal fun calculateInSampleSizeWithinBudget(srcWidth: Int, srcHeight: Int, reqWidth: Int, reqHeight: Int): Int {
     val budget = PIXEL_BUDGET_FACTOR * reqWidth.toLong() * reqHeight
     var sampleSize = calculateInSampleSizeToCover(srcWidth, srcHeight, reqWidth, reqHeight)
-    // Decoders round partial blocks up.
+    // Round up, as JPEG scaling does.
     while (ceilDiv(srcWidth, sampleSize).toLong() * ceilDiv(srcHeight, sampleSize) > budget) {
         sampleSize *= 2
     }
@@ -87,7 +88,6 @@ internal fun calculateInSampleSizeWithinBudget(srcWidth: Int, srcHeight: Int, re
 internal data class CropRect(val left: Int, val top: Int, val width: Int, val height: Int)
 
 internal fun centerCropRect(srcWidth: Int, srcHeight: Int, targetWidth: Int, targetHeight: Int): CropRect {
-    // Cross-multiplying in Long keeps the ratio comparison exact.
     val srcCross = srcWidth.toLong() * targetHeight
     val dstCross = targetWidth.toLong() * srcHeight
     return when {
@@ -110,18 +110,16 @@ internal fun decodeImageBounds(openStream: () -> InputStream?): Pair<Int, Int>? 
     return if (bounds.outWidth > 0 && bounds.outHeight > 0) bounds.outWidth to bounds.outHeight else null
 }
 
-internal fun readExifRotationDegrees(openStream: () -> InputStream?): Int = try {
+internal data class ExifOrientation(val rotationDegrees: Int, val isFlipped: Boolean)
+
+internal fun readExifOrientation(openStream: () -> InputStream?): ExifOrientation = try {
     openStream()?.use { stream ->
-        when (ExifInterface(stream).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)) {
-            ExifInterface.ORIENTATION_ROTATE_90 -> DEGREES_90
-            ExifInterface.ORIENTATION_ROTATE_180 -> DEGREES_180
-            ExifInterface.ORIENTATION_ROTATE_270 -> DEGREES_270
-            else -> 0
-        }
-    } ?: 0
+        val exif = ExifInterface(stream)
+        ExifOrientation(exif.rotationDegrees, exif.isFlipped)
+    }
 } catch (ignored: IOException) {
-    0
-}
+    null
+} ?: ExifOrientation(rotationDegrees = 0, isFlipped = false)
 
 // [openStream] is called once per pass because content-resolver streams cannot be rewound.
 internal fun decodeCenterCropped(
@@ -130,18 +128,22 @@ internal fun decodeCenterCropped(
     targetWidth: Int,
     targetHeight: Int,
     openStream: () -> InputStream?,
+    openFd: () -> ParcelFileDescriptor?,
 ): Bitmap? {
-    val rotation = readExifRotationDegrees(openStream)
-    // BitmapFactory ignores EXIF, so crop and sample in stored pixels and rotate at the end.
-    val (reqWidth, reqHeight) = if (rotation % DEGREES_180 == 0) {
+    val orientation = readExifOrientation(openStream)
+    // BitmapFactory ignores EXIF, so crop and sample in stored pixels and orient at the end.
+    val (reqWidth, reqHeight) = if (orientation.rotationDegrees % HALF_TURN_DEGREES == 0) {
         targetWidth to targetHeight
     } else {
         targetHeight to targetWidth
     }
-    val (bitmap, crop) = decodeSampledCrop(srcWidth, srcHeight, reqWidth, reqHeight, openStream) ?: return null
+    val (bitmap, crop) = decodeSampledCrop(srcWidth, srcHeight, reqWidth, reqHeight, openStream, openFd)
+        ?: return null
+    val scaleX = reqWidth.toFloat() / crop.width
     val matrix = Matrix().apply {
-        setScale(reqWidth.toFloat() / crop.width, reqHeight.toFloat() / crop.height)
-        postRotate(rotation.toFloat())
+        // ExifInterface's rotation applies after a horizontal flip.
+        setScale(if (orientation.isFlipped) -scaleX else scaleX, reqHeight.toFloat() / crop.height)
+        postRotate(orientation.rotationDegrees.toFloat())
     }
     val result = Bitmap.createBitmap(bitmap, crop.left, crop.top, crop.width, crop.height, matrix, true)
     if (result !== bitmap) bitmap.recycle()
@@ -156,9 +158,10 @@ internal fun decodeSampledCrop(
     reqWidth: Int,
     reqHeight: Int,
     openStream: () -> InputStream?,
+    openFd: () -> ParcelFileDescriptor?,
 ): SampledCrop? {
     val crop = centerCropRect(srcWidth, srcHeight, reqWidth, reqHeight)
-    decodeRegion(crop, reqWidth, reqHeight, openStream)?.let { region ->
+    decodeRegion(crop, reqWidth, reqHeight, openFd)?.let { region ->
         return SampledCrop(region, CropRect(0, 0, region.width, region.height))
     }
     val options = BitmapFactory.Options().apply {
@@ -168,15 +171,15 @@ internal fun decodeSampledCrop(
     return SampledCrop(whole, centerCropRect(whole.width, whole.height, reqWidth, reqHeight))
 }
 
-private fun decodeRegion(crop: CropRect, reqWidth: Int, reqHeight: Int, openStream: () -> InputStream?): Bitmap? {
+private fun decodeRegion(crop: CropRect, reqWidth: Int, reqHeight: Int, openFd: () -> ParcelFileDescriptor?): Bitmap? {
     val options = BitmapFactory.Options().apply {
         inSampleSize = calculateInSampleSizeToCover(crop.width, crop.height, reqWidth, reqHeight)
     }
     val rect = Rect(crop.left, crop.top, crop.left + crop.width, crop.top + crop.height)
     val decoder = try {
-        openStream()?.use(::newRegionDecoder)
+        openFd()?.use(::newRegionDecoder)
     } catch (ignored: IOException) {
-        // Unsupported format (e.g. GIF, or HEIF on older devices).
+        // Unsupported format, e.g. GIF or BMP.
         null
     } ?: return null
     return try {
@@ -186,17 +189,15 @@ private fun decodeRegion(crop: CropRect, reqWidth: Int, reqHeight: Int, openStre
     }
 }
 
-private fun newRegionDecoder(stream: InputStream): BitmapRegionDecoder? =
+private fun newRegionDecoder(pfd: ParcelFileDescriptor): BitmapRegionDecoder? =
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        BitmapRegionDecoder.newInstance(stream)
+        BitmapRegionDecoder.newInstance(pfd)
     } else {
         @Suppress("DEPRECATION")
-        BitmapRegionDecoder.newInstance(stream, false)
+        BitmapRegionDecoder.newInstance(pfd.fileDescriptor, false)
     }
 
 private fun ceilDiv(value: Int, divisor: Int): Int = (value + divisor - 1) / divisor
 
 private const val PIXEL_BUDGET_FACTOR = 4
-private const val DEGREES_90 = 90
-private const val DEGREES_180 = 180
-private const val DEGREES_270 = 270
+private const val HALF_TURN_DEGREES = 180
