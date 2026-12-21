@@ -1,0 +1,21 @@
+vonage-video-core/src/test/java/com/vonage/android/kotlin/internal/ActiveSpeakerTrackerTest.kt
+  s_1e06a4f9dab3ba::t_332fbe61847a9d 1-76
+vonage-video-core/src/test/java/com/vonage/android/kotlin/CallSubscriberLifecycleTest.kt
+  s_1e06a4f9dab3ba::t_b0c4fbcfce618b 1-119
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b805069ede8b69f932274f1259153d30afd2aab4",
+  "prompts": {},
+  "sessions": {
+    "s_1e06a4f9dab3ba": {
+      "agent_id": {
+        "tool": "kiro",
+        "id": "sess_3811383b-3afb-4bd9-af74-2fc55e5017e7",
+        "model": "auto"
+      },
+      "human_author": "Manuel Vera <manuel.veranieto@vonage.com>"
+    }
+  }
+}
