@@ -742,7 +742,7 @@ class Call internal constructor(
         } finally {
             val participant = created
             // On endSession, session.disconnect() tears the subscribers down instead.
-            if (participant != null && coroutineScope.isActive) {
+            if (participant != null && this@Call.coroutineScope.isActive) {
                 withContext(NonCancellable) { releaseSubscriber(participant) }
             }
         }
