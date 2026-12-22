@@ -1,5 +1,7 @@
 package com.vonage.android.captions.di
 
+import com.vonage.android.captions.CaptionsSignalPlugin
+import com.vonage.android.captions.EnabledCaptionsSignalPlugin
 import com.vonage.android.captions.EnabledVonageCaptions
 import com.vonage.android.captions.VonageCaptions
 import com.vonage.android.captions.data.CaptionsRepository
@@ -11,4 +13,7 @@ object CaptionsModule {
         EnabledVonageCaptions(
             captionsRepository = CaptionsRepository(apiClient.captions),
         )
+
+    fun provideCaptionsSignalPlugin(captions: VonageCaptions): CaptionsSignalPlugin =
+        EnabledCaptionsSignalPlugin(captions)
 }
