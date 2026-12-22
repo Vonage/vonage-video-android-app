@@ -13,6 +13,7 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
 import io.mockk.verify
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -30,7 +31,7 @@ import org.junit.jupiter.api.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class ParticipantStateVideoQualityTest {
 
-    private val settle = SubscriberVideoQualityPolicy.SETTLE_MILLIS
+    private val settle = SubscriberVideoQualityPolicy.SETTLE_MILLIS.milliseconds
 
     @AfterEach
     fun tearDown() {
@@ -52,10 +53,10 @@ class ParticipantStateVideoQualityTest {
         val (subscriber, state) = startState()
 
         state.onRenderedSizeChanged(320, 180)
-        advanceTimeBy(settle - 1)
+        advanceTimeBy(settle - 1.milliseconds)
         verify(exactly = 0) { subscriber.setPreferredResolution(any()) }
 
-        advanceTimeBy(2)
+        advanceTimeBy(2.milliseconds)
         verify { subscriber.setPreferredResolution(VonageVideoSize(320, 180)) }
         verify { subscriber.setPreferredFrameRate(15f) }
         assertEquals(SubscriberVideoTier.THUMBNAIL, state.videoTier.value)
@@ -65,10 +66,10 @@ class ParticipantStateVideoQualityTest {
     fun `given_thumbnailThenFullScreen_THEN_preferenceIsCleared`() = runTest {
         val (subscriber, state) = startState()
         state.onRenderedSizeChanged(320, 180)
-        advanceTimeBy(settle + 1)
+        advanceTimeBy(settle + 1.milliseconds)
 
         state.onRenderedSizeChanged(2400, 1080)
-        advanceTimeBy(settle + 1)
+        advanceTimeBy(settle + 1.milliseconds)
 
         verify { subscriber.setPreferredResolution(null) }
         verify { subscriber.setPreferredFrameRate(null) }
@@ -82,7 +83,7 @@ class ParticipantStateVideoQualityTest {
         state.onRenderedSizeChanged(320, 180)
         advanceTimeBy(settle / 2)
         state.onRenderedSizeChanged(640, 360)
-        advanceTimeBy(settle + 1)
+        advanceTimeBy(settle + 1.milliseconds)
 
         verify(exactly = 0) { subscriber.setPreferredResolution(VonageVideoSize(320, 180)) }
         verify(exactly = 1) { subscriber.setPreferredResolution(VonageVideoSize(640, 360)) }
@@ -93,7 +94,7 @@ class ParticipantStateVideoQualityTest {
         val (subscriber, state) = startState(videoType = VonageVideoType.SCREEN)
 
         state.onRenderedSizeChanged(160, 90)
-        advanceTimeBy(settle + 1)
+        advanceTimeBy(settle + 1.milliseconds)
 
         assertEquals(SubscriberVideoTier.FULL, state.videoTier.value)
         verify(exactly = 0) { subscriber.setPreferredResolution(any()) }
@@ -104,12 +105,12 @@ class ParticipantStateVideoQualityTest {
         val (subscriber, state) = startState()
         // Assumed 16:9 in a 300x600 view: fitted short edge 169 px -> THUMBNAIL.
         state.onRenderedSizeChanged(300, 600)
-        advanceTimeBy(settle + 1)
+        advanceTimeBy(settle + 1.milliseconds)
         assertEquals(SubscriberVideoTier.THUMBNAIL, state.videoTier.value)
 
         // Real 9:16 source fills the view: fitted short edge 300 px -> MEDIUM.
         emitStats(width = 360, height = 640)
-        advanceTimeBy(settle + 1)
+        advanceTimeBy(settle + 1.milliseconds)
 
         verify { subscriber.setPreferredResolution(VonageVideoSize(360, 640)) }
         assertEquals(SubscriberVideoTier.MEDIUM, state.videoTier.value)
@@ -120,10 +121,10 @@ class ParticipantStateVideoQualityTest {
         val (subscriber, state) = startState()
         emitStats(width = 1280, height = 720)
         state.onRenderedSizeChanged(320, 180)
-        advanceTimeBy(settle + 1)
+        advanceTimeBy(settle + 1.milliseconds)
 
         emitStats(width = 320, height = 180)
-        advanceTimeBy(settle + 1)
+        advanceTimeBy(settle + 1.milliseconds)
 
         verify(exactly = 1) { subscriber.setPreferredResolution(any()) }
         assertEquals(SubscriberVideoTier.THUMBNAIL, state.videoTier.value)
@@ -135,11 +136,11 @@ class ParticipantStateVideoQualityTest {
         // Square 400 px view: both 16:9 and 9:16 fit with a 225 px short edge -> THUMBNAIL.
         emitStats(width = 1280, height = 720)
         state.onRenderedSizeChanged(400, 400)
-        advanceTimeBy(settle + 1)
+        advanceTimeBy(settle + 1.milliseconds)
         verify { subscriber.setPreferredResolution(VonageVideoSize(320, 180)) }
 
         emitStats(width = 720, height = 1280)
-        advanceTimeBy(settle + 1)
+        advanceTimeBy(settle + 1.milliseconds)
 
         verify { subscriber.setPreferredResolution(VonageVideoSize(180, 320)) }
         assertEquals(SubscriberVideoTier.THUMBNAIL, state.videoTier.value)

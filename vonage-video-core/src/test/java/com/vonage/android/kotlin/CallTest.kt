@@ -18,6 +18,7 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import io.mockk.verifyOrder
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
@@ -471,7 +472,7 @@ class CallTest : CallTestBase() {
             assertEquals(1, call.captionsStateFlow.value.size)
 
             // Advance past the 2-second cooldown
-            callScheduler.advanceTimeBy(2_001L)
+            callScheduler.advanceTimeBy(2_001.milliseconds)
 
             assertTrue(call.captionsStateFlow.value.isEmpty())
             cancelAndIgnoreRemainingEvents()
@@ -507,7 +508,7 @@ class CallTest : CallTestBase() {
                 runCurrent()
 
                 // Advance past the original 2-second window
-                callScheduler.advanceTimeBy(2_001L)
+                callScheduler.advanceTimeBy(2_001.milliseconds)
 
                 // Line still visible — hide timer was cancelled by the new caption
                 assertEquals(1, call.captionsStateFlow.value.size)
@@ -548,7 +549,7 @@ class CallTest : CallTestBase() {
                 assertTrue(call.captionsStateFlow.value.isEmpty())
 
                 // Advance past cooldown — state must remain empty (timer was cancelled)
-                callScheduler.advanceTimeBy(2_001L)
+                callScheduler.advanceTimeBy(2_001.milliseconds)
 
                 assertTrue(call.captionsStateFlow.value.isEmpty())
                 cancelAndIgnoreRemainingEvents()
@@ -759,7 +760,7 @@ class CallTest : CallTestBase() {
 
                 // Advance past the 100ms sample on participantsStateFlow so the subscriber
                 // appears in the emitted list.
-                callScheduler.advanceTimeBy(200)
+                callScheduler.advanceTimeBy(200.milliseconds)
                 runCurrent()
 
                 val participant = call.participantsStateFlow.value
@@ -796,7 +797,7 @@ class CallTest : CallTestBase() {
 
             call.setDegradationPreference(DegradationPreference.MAINTAIN_FRAME_RATE)
             callScheduler.runCurrent()
-            testScheduler.advanceTimeBy(200L)
+            testScheduler.advanceTimeBy(200.milliseconds)
             testScheduler.runCurrent()
 
             verify { mockPublisherState.applyDegradationPreference(DegradationPreference.MAINTAIN_FRAME_RATE) }

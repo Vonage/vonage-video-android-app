@@ -1,7 +1,6 @@
 package com.vonage.android.kotlin
 
 import app.cash.turbine.test
-import com.vonage.android.kotlin.internal.ActiveSpeakerChangedPayload
 import com.vonage.android.kotlin.internal.ActiveSpeakerInfo
 import com.vonage.android.kotlin.internal.ActiveSpeakerTracker
 import com.vonage.android.kotlin.model.ParticipantState
@@ -13,6 +12,7 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import io.mockk.verifyOrder
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -33,7 +33,7 @@ class CallSubscriberLifecycleTest : CallTestBase() {
         mockk(relaxed = true) { every { this@mockk.stream } returns stream }
 
     private fun relaxedTracker(): ActiveSpeakerTracker = mockk(relaxed = true) {
-        every { activeSpeakerChanges } returns MutableSharedFlow<ActiveSpeakerChangedPayload>()
+        every { activeSpeakerChanges } returns MutableSharedFlow()
         every { currentActiveSpeaker } returns MutableStateFlow(ActiveSpeakerInfo(null, 0F))
     }
 
@@ -100,7 +100,7 @@ class CallSubscriberLifecycleTest : CallTestBase() {
                 capturedSessionListener!!.onStreamDropped(stream)
                 runCurrent()
                 audioLevelListener!!.onAudioLevelUpdated(1F)
-                callScheduler.advanceTimeBy(AUDIO_LEVEL_SETTLE_MILLIS)
+                callScheduler.advanceTimeBy(AUDIO_LEVEL_SETTLE_MILLIS.milliseconds)
                 runCurrent()
 
                 assertEquals(0, call.participantsCount.value)
@@ -265,7 +265,7 @@ class CallSubscriberLifecycleTest : CallTestBase() {
 
     private fun TestScope.awaitSingleSubscriber(call: Call): VonageSubscriber {
         backgroundScope.launch { call.participantsStateFlow.collect {} }
-        callScheduler.advanceTimeBy(PARTICIPANTS_SETTLE_MILLIS)
+        callScheduler.advanceTimeBy(PARTICIPANTS_SETTLE_MILLIS.milliseconds)
         callScheduler.runCurrent()
         return (call.participantsStateFlow.value.single() as ParticipantState).vonageSubscriber
     }

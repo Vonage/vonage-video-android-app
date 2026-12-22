@@ -1,5 +1,6 @@
 package com.vonage.android.kotlin.internal
 
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestCoroutineScheduler
@@ -32,7 +33,7 @@ class CaptionsHideSchedulerTest {
         scheduler.schedule("stream-1")
 
         assertTrue(hiddenStreams.isEmpty())
-        advanceTimeBy(2_001L)
+        advanceTimeBy(2_001.milliseconds)
 
         assertEquals(listOf("stream-1"), hiddenStreams)
     }
@@ -42,10 +43,10 @@ class CaptionsHideSchedulerTest {
         val scheduler = createScheduler()
 
         scheduler.schedule("stream-1")
-        advanceTimeBy(500L) // halfway through first job
+        advanceTimeBy(500.milliseconds) // halfway through first job
 
         scheduler.schedule("stream-1") // replaces it
-        advanceTimeBy(2_001L) // full delay from second call
+        advanceTimeBy(2_001.milliseconds) // full delay from second call
 
         // onHide fired exactly once
         assertEquals(1, hiddenStreams.size)
@@ -58,7 +59,7 @@ class CaptionsHideSchedulerTest {
 
         scheduler.schedule("stream-1")
         scheduler.cancel("stream-1")
-        advanceTimeBy(2_001L)
+        advanceTimeBy(2_001.milliseconds)
 
         assertTrue(hiddenStreams.isEmpty())
     }
@@ -70,7 +71,7 @@ class CaptionsHideSchedulerTest {
         scheduler.schedule("stream-1")
         scheduler.schedule("stream-2")
         scheduler.cancelAll()
-        advanceTimeBy(2_001L)
+        advanceTimeBy(2_001.milliseconds)
 
         assertTrue(hiddenStreams.isEmpty())
     }
@@ -82,7 +83,7 @@ class CaptionsHideSchedulerTest {
         scheduler.schedule("stream-1")
         scheduler.cancel("stream-1")
         scheduler.schedule("stream-1")
-        advanceTimeBy(2_001L)
+        advanceTimeBy(2_001.milliseconds)
 
         assertEquals(listOf("stream-1"), hiddenStreams)
     }
@@ -92,14 +93,14 @@ class CaptionsHideSchedulerTest {
         val scheduler = createScheduler()
 
         scheduler.schedule("stream-1")
-        advanceTimeBy(1_000L) // halfway
+        advanceTimeBy(1_000.milliseconds) // halfway
 
         scheduler.schedule("stream-2")
-        advanceTimeBy(1_001L) // stream-1 fires, stream-2 halfway
+        advanceTimeBy(1_001.milliseconds) // stream-1 fires, stream-2 halfway
 
         assertEquals(listOf("stream-1"), hiddenStreams)
 
-        advanceTimeBy(1_000L) // stream-2 fires
+        advanceTimeBy(1_000.milliseconds) // stream-2 fires
 
         assertEquals(listOf("stream-1", "stream-2"), hiddenStreams)
     }
