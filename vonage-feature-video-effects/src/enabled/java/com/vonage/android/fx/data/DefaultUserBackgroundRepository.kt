@@ -2,14 +2,15 @@ package com.vonage.android.fx.data
 
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.net.Uri
 import com.vonage.android.fx.ui.VideoBackgroundItem
 import com.vonage.android.kotlin.model.CaptureResolution
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream
@@ -22,7 +23,10 @@ import java.io.FileOutputStream
  * Unlike [DefaultBackgroundEffectsRepository] which writes to `cacheDir`, this directory is
  * never cleared by the system, giving user uploads the same lifetime as app data.
  */
-class DefaultUserBackgroundRepository(private val context: Context) : UserBackgroundRepository {
+class DefaultUserBackgroundRepository(
+    private val context: Context,
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+) : UserBackgroundRepository {
 
     /**
      * Scans [filesDir]/user_backgrounds/ and returns one [VideoBackgroundItem] per JPEG.
@@ -32,7 +36,7 @@ class DefaultUserBackgroundRepository(private val context: Context) : UserBackgr
      */
     override suspend fun getUserBackgrounds(
         captureResolution: CaptureResolution?,
-    ): ImmutableList<VideoBackgroundItem> = withContext(Dispatchers.IO) {
+    ): ImmutableList<VideoBackgroundItem> = withContext(ioDispatcher) {
         val dir = File(context.filesDir, USER_BACKGROUNDS_DIR)
         if (!dir.exists()) return@withContext persistentListOf()
         dir.listFiles()
@@ -59,7 +63,7 @@ class DefaultUserBackgroundRepository(private val context: Context) : UserBackgr
      *         cannot be decoded (e.g. corrupt or inaccessible stream).
      */
     override suspend fun saveBackground(uri: Uri, captureResolution: CaptureResolution?): VideoBackgroundItem? =
-        withContext(Dispatchers.IO) {
+        withContext(ioDispatcher) {
             val dir = File(context.filesDir, USER_BACKGROUNDS_DIR)
             dir.mkdirs()
 
@@ -67,21 +71,24 @@ class DefaultUserBackgroundRepository(private val context: Context) : UserBackgr
             val existingCount = dir.listFiles()?.count { it.isFile && it.extension == "jpg" } ?: 0
             if (existingCount >= UserBackgroundRepository.MAX_USER_BACKGROUNDS) return@withContext null
 
-            val bitmap = context.contentResolver.openInputStream(uri)?.use { stream ->
-                BitmapFactory.decodeStream(stream)
-            } ?: return@withContext null
+            val (targetW, targetH) = portraitDimensionsFor(captureResolution)
+            val openStream = { context.contentResolver.openInputStream(uri) }
+            val openFd = { context.contentResolver.openFileDescriptor(uri, "r") }
+            val (srcW, srcH) = decodeImageBounds(openStream) ?: return@withContext null
+            ensureActive()
+            val bitmap = decodeCenterCropped(srcW, srcH, targetW, targetH, openStream, openFd)
+                ?: return@withContext null
 
             val id = "$USER_ID_PREFIX${System.currentTimeMillis()}"
             val file = File(dir, "$id.jpg")
-
-            val (targetW, targetH) = portraitDimensionsFor(captureResolution)
-            val cropped = bitmap.centerCropTo(targetW, targetH)
-
-            FileOutputStream(file).use { out ->
-                cropped.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, out)
+            try {
+                ensureActive()
+                FileOutputStream(file).use { out ->
+                    bitmap.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, out)
+                }
+            } finally {
+                bitmap.recycle()
             }
-            if (cropped !== bitmap) bitmap.recycle()
-            cropped.recycle()
 
             VideoBackgroundItem(
                 id = id,
@@ -95,7 +102,7 @@ class DefaultUserBackgroundRepository(private val context: Context) : UserBackgr
      * Deletes the background image whose filename (without extension) matches [id].
      * @return `true` if the file was found and deleted successfully.
      */
-    override suspend fun deleteBackground(id: String): Boolean = withContext(Dispatchers.IO) {
+    override suspend fun deleteBackground(id: String): Boolean = withContext(ioDispatcher) {
         val file = File(File(context.filesDir, USER_BACKGROUNDS_DIR), "$id.jpg")
         file.delete()
     }

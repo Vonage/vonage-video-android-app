@@ -11,29 +11,30 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.graphics.scale
 import com.vonage.android.di.DefaultDispatcher
+import com.vonage.android.di.IODispatcher
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
+import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import javax.inject.Inject
 
 class ImageProcessor @Inject constructor(
     @param:ApplicationContext private val context: Context,
     @param:DefaultDispatcher private val dispatcher: CoroutineDispatcher,
+    @param:IODispatcher private val ioDispatcher: CoroutineDispatcher,
 ) {
 
     private val scope = CoroutineScope(dispatcher)
 
-    suspend fun extractImageFromUri(uri: Uri): Result<ImageBitmap> =
+    suspend fun extractImageFromUri(uri: Uri): Result<ImageBitmap> = withContext(ioDispatcher) {
         runCatching {
-            val imageStream = context.contentResolver.openInputStream(uri)
-            val bitmap = BitmapFactory.decodeStream(imageStream, null, BitmapFactory.Options())
-            imageStream?.close()
-            return bitmap?.let {
-                Result.success(bitmap.asImageBitmap())
-            } ?: Result.failure(Exception("Unknown error while extracting image from URI $uri"))
+            val bitmap = decodeSampledBitmap(uri, MAX_ATTACHMENT_DIMENSION_PX)
+                ?: error("Unknown error while extracting image from URI $uri")
+            bitmap.asImageBitmap()
         }
+    }
 
     suspend fun extractImageFromWindow(window: Window): Result<ImageBitmap> =
         runCatching {
@@ -46,6 +47,20 @@ class ImageProcessor @Inject constructor(
 
     suspend fun encodeImageToBase64(imageBitmap: ImageBitmap?): String =
         scope.async { imageBitmap.toBase64() }.await()
+
+    private fun decodeSampledBitmap(uri: Uri, maxDimension: Int): Bitmap? {
+        val resolver = context.contentResolver
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        val boundsStream = resolver.openInputStream(uri) ?: return null
+        boundsStream.use { BitmapFactory.decodeStream(it, null, bounds) }
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+
+        val options = BitmapFactory.Options().apply {
+            inSampleSize = calculateInSampleSizeToFit(bounds.outWidth, bounds.outHeight, maxDimension)
+        }
+        // Content streams cannot be rewound, so the pixel pass reopens the URI.
+        return resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
+    }
 
     private fun ImageBitmap?.toBase64(): String {
         this?.let { imageBitmap ->
@@ -60,5 +75,18 @@ class ImageProcessor @Inject constructor(
 
     private companion object {
         const val PNG_QUALITY = 100
+
+        // Keeps FHD+ screenshots (up to 2400 px) at native size.
+        const val MAX_ATTACHMENT_DIMENSION_PX = 2560
     }
+}
+
+internal fun calculateInSampleSizeToFit(width: Int, height: Int, maxDimension: Int): Int {
+    val longestSide = maxOf(width, height)
+    var sampleSize = 1
+    // Round up, as JPEG scaling does.
+    while ((longestSide + sampleSize - 1) / sampleSize > maxDimension) {
+        sampleSize *= 2
+    }
+    return sampleSize
 }
