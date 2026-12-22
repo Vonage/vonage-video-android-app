@@ -1,0 +1,30 @@
+vonage-video-core/src/main/java/com/vonage/android/kotlin/signal/SignalPlugin.kt
+  s_8434caf0962221::t_b803675be22481 68-84
+vonage-video-core/src/main/java/com/vonage/android/kotlin/Call.kt
+  s_8434caf0962221::t_a95b46abed8dc0 286-288
+  s_8434caf0962221::t_df309863428160 586,653-669,673-674,688,690,705-718,720-721
+  s_8434caf0962221::t_88d25d5fbc1333 33
+  s_8434caf0962221::t_7e8e2300f65cf6 638
+  s_8434caf0962221::t_310bcf765bb5a1 587-596
+vonage-video-core/src/test/java/com/vonage/android/kotlin/CallRestartOwnCaptionsTest.kt
+  s_8434caf0962221::t_b11679342bff5e 1-210
+vonage-video-core/src/main/java/com/vonage/android/kotlin/model/CallFacade.kt
+  s_8434caf0962221::t_305485f6371f74 101-106
+  s_8434caf0962221::t_c6e43eaa827232 100
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0c3c74199f2ff60e4575db4dd4cf687a0da5cacf",
+  "prompts": {},
+  "sessions": {
+    "s_8434caf0962221": {
+      "agent_id": {
+        "tool": "kiro",
+        "id": "sess_b86855ca-755f-4f94-988c-2c90c6f414f5",
+        "model": "auto"
+      },
+      "human_author": "jorgesanmartin-vng <jorge.sanmartin@vonage.com>"
+    }
+  }
+}
