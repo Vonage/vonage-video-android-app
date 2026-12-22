@@ -73,6 +73,7 @@ val storePublishError: String? = releaseSigningError ?: if (!storeSigningConfigu
 android {
     namespace = "com.vonage.android"
     compileSdk = libs.versions.compileSdk.get().toInt()
+    compileSdkMinor = libs.versions.compileSdkMinor.get().toInt()
 
     defaultConfig {
         applicationId = "com.vonage.android"
@@ -325,6 +326,8 @@ dependencies {
     implementation(libs.androidx.profileinstaller)
     baselineProfile(project(":baselineprofile"))
     ksp(libs.hilt.android.compiler)
+    // Hilt 2.61 bundles a kotlin-metadata-jvm that cannot read Kotlin 2.5 metadata.
+    ksp(libs.kotlin.metadata.jvm)
     // InApp Updates
     implementation(libs.app.update)
     implementation(libs.app.update.ktx)
@@ -361,6 +364,7 @@ dependencies {
     androidTestImplementation(libs.androidx.ui.test.junit4)
     androidTestImplementation(libs.hilt.android.testing)
     kspAndroidTest(libs.hilt.android.compiler)
+    kspAndroidTest(libs.kotlin.metadata.jvm)
 
     debugImplementation(libs.leakcanary.android)
     debugImplementation(libs.androidx.metrics.performance)
