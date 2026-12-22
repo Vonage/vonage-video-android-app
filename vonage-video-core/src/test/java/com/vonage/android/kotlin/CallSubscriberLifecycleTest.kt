@@ -13,12 +13,15 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import io.mockk.verifyOrder
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Test
@@ -190,6 +193,33 @@ class CallSubscriberLifecycleTest : CallTestBase() {
 
                 call.endSession()
                 runCurrent()
+
+                verify(exactly = 1) { mockSession.disconnect() }
+                verify(exactly = 0) { mockSession.unsubscribe(subscriber) }
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
+    fun `given endSession starts while subscriber cleanup waits for Main THEN Call does not unsubscribe after disconnect`() =
+        runTest(testDispatcher) {
+            Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+            val stream = createVonageStream("sub-1", "Alice")
+            val subscriber = subscriberFor(stream)
+            every { mockSession.subscribe(any(), any()) } returns subscriber
+            val call = createCall()
+
+            call.connect(mockContext).test {
+                capturedSessionListener!!.onStreamReceived(stream)
+                runCurrent()
+                testScheduler.runCurrent()
+                runCurrent()
+                assertEquals(1, call.participantsCount.value)
+
+                capturedSessionListener!!.onStreamDropped(stream)
+                runCurrent()
+                call.endSession()
+                testScheduler.runCurrent()
 
                 verify(exactly = 1) { mockSession.disconnect() }
                 verify(exactly = 0) { mockSession.unsubscribe(subscriber) }

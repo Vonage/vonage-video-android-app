@@ -769,7 +769,9 @@ class Call internal constructor(
             activeSpeakerTracker.onSubscriberDestroyed(participant.id)
             updateParticipants()
         }
-        withContext(Dispatchers.Main) { participant.clean(session) }
+        withContext(Dispatchers.Main) {
+            if (this@Call.coroutineScope.isActive) participant.clean(session)
+        }
     }
     //endregion
 
