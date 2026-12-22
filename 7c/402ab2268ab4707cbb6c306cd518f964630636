@@ -1,0 +1,50 @@
+vonage-feature-captions/src/enabled/java/com/vonage/android/captions/di/CaptionsModule.kt
+  s_8434caf0962221::t_a59c55ad234061 3-4,16-18
+vonage-feature-captions/src/main/java/com/vonage/android/captions/CaptionsNotice.kt
+  s_8434caf0962221::t_04fa4b89561841 1-7
+vonage-feature-captions/src/testEnabled/java/com/vonage/android/captions/EnabledCaptionsSignalPluginTest.kt
+  s_8434caf0962221::t_362c9d5a1b8787 1-98
+vonage-feature-captions/src/disabled/java/com/vonage/android/captions/di/CaptionsModule.kt
+  s_8434caf0962221::t_e93ed55f9cf30c 3-4,14-15
+  s_8434caf0962221::t_fb6beb1852a008 16
+vonage-feature-captions/src/enabled/java/com/vonage/android/captions/EnabledVonageCaptions.kt
+  s_8434caf0962221::t_4188f7579b6194 5-7,15-16
+  s_8434caf0962221::t_914f124e79fdd2 50-56
+  s_8434caf0962221::t_a4a3729e04db10 17
+  s_8434caf0962221::t_021dc1903f87bd 57
+vonage-feature-captions/src/enabled/java/com/vonage/android/captions/EnabledCaptionsSignalPlugin.kt
+  s_8434caf0962221::t_3373e973ab7e50 1-42,44-57,59-65
+  s_8434caf0962221::t_94b24f1211d5b8 43,58
+vonage-feature-captions/build.gradle.kts
+  s_8434caf0962221::t_6d7cb8bbf9310b 4
+  s_8434caf0962221::t_60344fe2a7be32 47
+vonage-feature-captions/src/testEnabled/java/com/vonage/android/captions/EnabledVonageCaptionsTest.kt
+  s_8434caf0962221::t_1f096877084721 145-190
+  s_8434caf0962221::t_833876e0bce375 3
+  s_8434caf0962221::t_5de861fa21454b 191
+vonage-feature-captions/src/disabled/java/com/vonage/android/captions/DisabledCaptionsSignalPlugin.kt
+  s_8434caf0962221::t_bd246d85de97d8 1-21
+vonage-feature-captions/src/disabled/java/com/vonage/android/captions/DisabledVonageCaptions.kt
+  s_8434caf0962221::t_bfacb06bcd7f02 4-5,12-13,26-29
+vonage-feature-captions/src/main/java/com/vonage/android/captions/CaptionsSignalPlugin.kt
+  s_8434caf0962221::t_8c5b98f569a492 1-6
+vonage-feature-captions/src/main/java/com/vonage/android/captions/VonageCaptions.kt
+  s_8434caf0962221::t_b4f4a3b19e4793 4,11-13,26-30
+  s_8434caf0962221::t_4bc56bd13ea534 31
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7c402ab2268ab4707cbb6c306cd518f964630636",
+  "prompts": {},
+  "sessions": {
+    "s_8434caf0962221": {
+      "agent_id": {
+        "tool": "kiro",
+        "id": "sess_b86855ca-755f-4f94-988c-2c90c6f414f5",
+        "model": "auto"
+      },
+      "human_author": "jorgesanmartin-vng <jorge.sanmartin@vonage.com>"
+    }
+  }
+}
