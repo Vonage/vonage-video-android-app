@@ -703,15 +703,22 @@ class Call internal constructor(
         val onFailure = CoroutineExceptionHandler { _, e ->
             vonageLogger.e(TAG, "Subscriber ${stream.streamId} failed", e)
         }
-        val job = coroutineScope.launch(callStateDispatcher + onFailure) { runSubscriber(stream) }
-        subscriberJobs.put(stream.streamId, job)?.cancel()
+        val previous = subscriberJobs[stream.streamId]?.apply { cancel() }
+        val job = coroutineScope.launch(callStateDispatcher + onFailure) {
+            // Two live subscribers to the same stream must never overlap.
+            previous?.join()
+            runSubscriber(stream)
+        }
+        subscriberJobs[stream.streamId] = job
+        job.invokeOnCompletion { subscriberJobs.remove(stream.streamId, job) }
     }
 
     /**
      * Removes a subscriber when their stream is dropped.
      */
     private fun removeSubscriber(stream: VonageStream) {
-        subscriberJobs.remove(stream.streamId)?.cancel()
+        // Left in the map until it completes, so a re-add can wait for the release.
+        subscriberJobs[stream.streamId]?.cancel()
     }
 
     private suspend fun runSubscriber(stream: VonageStream) {
@@ -758,7 +765,6 @@ class Call internal constructor(
     }
 
     private suspend fun releaseSubscriber(participant: ParticipantState) {
-        // The ID may already map to a newer participant from a re-added stream.
         if (participants.remove(participant.id, participant)) {
             activeSpeakerTracker.onSubscriberDestroyed(participant.id)
             updateParticipants()

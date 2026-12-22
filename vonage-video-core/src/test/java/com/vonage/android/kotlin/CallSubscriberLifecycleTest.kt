@@ -12,6 +12,7 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import io.mockk.verifyOrder
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -130,10 +131,11 @@ class CallSubscriberLifecycleTest : CallTestBase() {
         }
 
     @Test
-    fun `given the new participant is added before the old release runs THEN the old release keeps the new tracker entry`() =
+    fun `given stream received twice without a drop THEN the old subscriber is released before the new one subscribes`() =
         runTest(testDispatcher) {
             val stream = createVonageStream("sub-1", "Alice")
-            every { mockSession.subscribe(any(), any()) } returnsMany listOf(subscriberFor(stream), subscriberFor(stream))
+            val firstSubscriber = subscriberFor(stream)
+            every { mockSession.subscribe(any(), any()) } returnsMany listOf(firstSubscriber, subscriberFor(stream))
             val tracker = relaxedTracker()
             val call = createCallWithTracker(tracker)
 
@@ -144,7 +146,12 @@ class CallSubscriberLifecycleTest : CallTestBase() {
                 runCurrent()
 
                 assertEquals(1, call.participantsCount.value)
-                coVerify(exactly = 0) { tracker.onSubscriberDestroyed("sub-1") }
+                verifyOrder {
+                    mockSession.subscribe(any(), stream)
+                    mockSession.unsubscribe(firstSubscriber)
+                    mockSession.subscribe(any(), stream)
+                }
+                coVerify(exactly = 1) { tracker.onSubscriberDestroyed("sub-1") }
                 cancelAndIgnoreRemainingEvents()
             }
         }
@@ -216,6 +223,10 @@ class CallSubscriberLifecycleTest : CallTestBase() {
 
                 assertEquals(1, call.participantsCount.value)
                 assertSame(secondSubscriber, awaitSingleSubscriber(call))
+                verifyOrder {
+                    mockSession.unsubscribe(firstSubscriber)
+                    mockSession.subscribe(any(), stream)
+                }
                 verify(exactly = 1) { mockSession.unsubscribe(firstSubscriber) }
                 verify(exactly = 0) { mockSession.unsubscribe(secondSubscriber) }
                 cancelAndIgnoreRemainingEvents()
