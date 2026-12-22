@@ -3,6 +3,7 @@ package com.vonage.gradle
 import com.vonage.gradle.tasks.GenerateThemeTask
 import org.gradle.api.Plugin
 import org.gradle.api.Project
+import java.io.File
 
 class ThemeGeneratorPlugin : Plugin<Project> {
 
@@ -22,7 +23,14 @@ class ThemeGeneratorPlugin : Plugin<Project> {
         val taskName = "generateTheme"
 
         val generateTask = project.tasks.register(taskName, GenerateThemeTask::class.java) {
-            themeJsonFile.set(extension.themeJsonFile)
+            themeJsonFile.set(
+                project.layout.file(
+                    project.provider {
+                        System.getProperty("theme.file")?.let(::File)
+                            ?: extension.themeJsonFile.get().asFile
+                    }
+                )
+            )
             outputPackage.set(extension.outputPackage)
             themeDirectory.set(extension.themeDirectory)
             generateColors.set(extension.generateColors)

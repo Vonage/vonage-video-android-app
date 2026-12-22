@@ -15,7 +15,7 @@ In kiro this attaches automatically when `app-config.json` or `theme.json` is in
 
 | Tool | When | What it does for you |
 |---|---|---|
-| **Android Studio plugin** (`vonage-config-idea-plugin`, tool window **View → Tool Windows → Vonage**) | Day-to-day toggling inside the IDE | Tree view of `app-config.json`; on change runs `./gradlew clean generateVonageConfig` and streams output. Theme tab is preview-only. Build/install: `./gradlew :vonage-config-idea-plugin:buildPlugin` → `build/distributions/*.zip` → *Install Plugin from Disk*. Needs a JDK 21 to build. |
+| **Android Studio plugin** (`vonage-config-idea-plugin`, tool window **View → Tool Windows → Vonage**) | Day-to-day toggling inside the IDE | Tree views of `app-config.json` (double-click a boolean to toggle it) and `theme.json`. On change runs `generateVonageConfig` / `updateTheme` through the IDE's Gradle support, then syncs. Theme color swatches and shared-schema validation in the editor. Build/install: `./gradlew :vonage-config-idea-plugin:buildPlugin` → `build/distributions/*.zip` → *Install Plugin from Disk*. Needs a JDK 21 to build. |
 | **Config TUI** (`tools/config-tui-py`) | Terminal users, validating against the shared schema | Form editor for both files, live schema validation (schemas fetched from the React repo, cached), runs `generateVonageConfig` / `generateTheme` after save, "Launch App" = `installDebug`. `pipx install ./tools/config-tui-py && vonage-config`. |
 | **By hand** | Scripts, CI, quick edits | Edit JSON, then run the regenerate commands below yourself. |
 

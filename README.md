@@ -103,7 +103,7 @@ vonage-config   # run from anywhere inside the repository
 
 See the [tool's README](tools/config-tui-py/README.md) for venv-based installation and key bindings.
 
-**Android Studio plugin (`vonage-config-idea-plugin`)** adds a **Vonage** tool window (**View → Tool Windows → Vonage**) that shows `app-config.json` as a tree. When the file changes, it runs `./gradlew clean generateVonageConfig` and streams the output into the panel. You can turn that off in **Settings → Tools → Vonage Reference App Config**. The Theme tab only previews `theme.json`; run `./gradlew updateTheme` yourself after theme edits. Building the plugin needs JDK 21:
+**Android Studio plugin (`vonage-config-idea-plugin`)** adds a **Vonage** tool window (**View → Tool Windows → Vonage**) that shows `app-config.json` and `theme.json` as trees; double-click a boolean in the Config tab to toggle it. When either file changes, it runs `generateVonageConfig` or `updateTheme` through Android Studio's Gradle support (visible in the Build window) and logs the result, including why a run failed. It also adds color swatches to the `theme.json` gutter and schema-based completion and validation to both files. Automatic runs can be turned off in **Settings → Tools → Vonage Reference App Config**. Building the plugin needs JDK 21:
 
 ```bash
 ./gradlew :vonage-config-idea-plugin:buildPlugin
