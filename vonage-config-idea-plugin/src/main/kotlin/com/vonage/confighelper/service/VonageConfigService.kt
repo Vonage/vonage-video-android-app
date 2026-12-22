@@ -11,6 +11,7 @@ import com.intellij.openapi.vfs.newvfs.BulkFileListener
 import com.intellij.openapi.vfs.newvfs.events.VFileContentChangeEvent
 import com.intellij.openapi.vfs.newvfs.events.VFileCopyEvent
 import com.intellij.openapi.vfs.newvfs.events.VFileCreateEvent
+import com.intellij.openapi.vfs.newvfs.events.VFileDeleteEvent
 import com.intellij.openapi.vfs.newvfs.events.VFileEvent
 import com.intellij.openapi.vfs.newvfs.events.VFileMoveEvent
 import com.intellij.openapi.vfs.newvfs.events.VFilePropertyChangeEvent
@@ -127,9 +128,10 @@ class VonageConfigService(
 
     private fun startBatch(batch: Set<WatchedFile>) {
         val tasks = batch.map { it.gradleTask }
+        val arguments = gradleArguments(batch, settings::resolvedPath)
         val output = GradleOutput()
         log("Running ./gradlew ${tasks.joinToString(" ")}")
-        gradle.run(tasks, onOutput = output::append) { success ->
+        gradle.run(tasks, arguments, onOutput = output::append) { success ->
             if (success) {
                 log("Gradle tasks completed successfully", LogEntry.LogLevel.SUCCESS)
                 if (WatchedFile.THEME in batch) gradle.refreshProjectFiles()
@@ -146,16 +148,6 @@ class VonageConfigService(
         }
     }
 
-    private fun changedPaths(event: VFileEvent): List<String> =
-        when (event) {
-            is VFileContentChangeEvent, is VFileCreateEvent -> listOf(event.path)
-            is VFileMoveEvent -> listOf(event.newPath)
-            is VFileCopyEvent -> listOfNotNull(event.findCreatedFile()?.path)
-            is VFilePropertyChangeEvent ->
-                if (event.propertyName == VirtualFile.PROP_NAME) listOf(event.newPath) else emptyList()
-            else -> emptyList()
-        }
-
     private fun publish(action: VonageConfigEvents.() -> Unit) {
         ApplicationManager.getApplication().invokeLater(
             { project.messageBus.syncPublisher(VonageConfigEvents.TOPIC).action() },
@@ -171,3 +163,24 @@ class VonageConfigService(
         fun getInstance(project: Project): VonageConfigService = project.service()
     }
 }
+
+internal fun gradleArguments(
+    files: Set<WatchedFile>,
+    resolvedPath: (WatchedFile) -> String?,
+): List<String> = files.mapNotNull { file ->
+    resolvedPath(file)?.let { path -> "-D${file.gradleFileProperty}=$path" }
+}
+
+internal fun changedPaths(event: VFileEvent): List<String> =
+    when (event) {
+        is VFileContentChangeEvent, is VFileCreateEvent, is VFileDeleteEvent -> listOf(event.path)
+        is VFileMoveEvent -> listOf(event.oldPath, event.newPath)
+        is VFileCopyEvent -> listOfNotNull(event.findCreatedFile()?.path)
+        is VFilePropertyChangeEvent ->
+            if (event.propertyName == VirtualFile.PROP_NAME) {
+                listOf(event.oldPath, event.newPath)
+            } else {
+                emptyList()
+            }
+        else -> emptyList()
+    }

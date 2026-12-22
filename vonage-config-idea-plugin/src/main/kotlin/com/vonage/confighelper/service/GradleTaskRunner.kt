@@ -12,6 +12,7 @@ import com.intellij.openapi.externalSystem.util.task.TaskExecutionSpec
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.openapi.vfs.VfsUtil
+import com.intellij.util.execution.ParametersListUtil
 import org.jetbrains.plugins.gradle.util.GradleConstants
 
 class GradleTaskRunner(
@@ -20,6 +21,7 @@ class GradleTaskRunner(
 
     fun run(
         tasks: List<String>,
+        arguments: List<String>,
         onOutput: (String) -> Unit,
         onFinished: (success: Boolean) -> Unit,
     ) {
@@ -31,6 +33,7 @@ class GradleTaskRunner(
         val settings = ExternalSystemTaskExecutionSettings().apply {
             externalProjectPath = basePath
             taskNames = tasks
+            scriptParameters = gradleScriptParameters(arguments)
             externalSystemIdString = GradleConstants.SYSTEM_ID.id
         }
 
@@ -89,3 +92,6 @@ class GradleTaskRunner(
         VfsUtil.markDirtyAndRefresh(true, true, true, root)
     }
 }
+
+internal fun gradleScriptParameters(arguments: List<String>): String =
+    ParametersListUtil.join(arguments)
