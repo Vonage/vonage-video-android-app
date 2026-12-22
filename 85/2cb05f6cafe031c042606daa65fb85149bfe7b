@@ -1,0 +1,16 @@
+vonage-video-ui-compose/src/main/java/com/vonage/android/compose/components/audio/AudioDeviceList.kt
+  h_25498f8d57a266 30,151
+vonage-video-ui-compose/src/main/java/com/vonage/android/compose/vivid/icons/solid/Bluetooth.kt
+  h_25498f8d57a266 1-157
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "852cb05f6cafe031c042606daa65fb85149bfe7b",
+  "prompts": {},
+  "humans": {
+    "h_25498f8d57a266": {
+      "author": "Manuel Vera <manuel.veranieto@vonage.com>"
+    }
+  }
+}
