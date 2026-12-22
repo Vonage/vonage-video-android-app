@@ -103,7 +103,8 @@ class VonageConfigService(
         val targets = WatchedFile.entries
             .mapNotNull { file -> settings.resolvedPath(file)?.let { file to it } }
             .toMap()
-        val changed = WatchedFileMatcher.match(events.flatMap(::changedPaths), targets)
+        val changedPaths = events.flatMap(::changedPaths).toSet()
+        val changed = targets.filterValues(changedPaths::contains).keys
         if (changed.isEmpty()) return
 
         changed.forEach { file ->
