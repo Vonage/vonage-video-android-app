@@ -9,7 +9,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.safeContentPadding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
@@ -88,9 +89,15 @@ internal fun BottomBar(
     val scope = rememberCoroutineScope()
 
     var showMoreActions by remember { mutableStateOf(false) }
-    val moreActionsSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val moreActionsSheetState = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+    )
     var showReporting by remember { mutableStateOf(false) }
-    val reportSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val reportSheetState = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+    )
 
     val density = LocalDensity.current
     val actionWidth = with(density) { VonageVideoTheme.dimens.minTouchTarget.toPx() }

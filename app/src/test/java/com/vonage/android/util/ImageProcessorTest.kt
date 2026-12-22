@@ -96,7 +96,7 @@ class ImageProcessorTest {
         val window = mockk<android.view.Window>(relaxed = true)
         val decorView = mockk<android.view.View>(relaxed = true)
         every { window.decorView } returns decorView
-        every { decorView.drawingCache } throws RuntimeException("Drawing cache failed")
+        every { decorView.isLaidOut } returns false
 
         val result = imageProcessor.extractImageFromWindow(window)
 

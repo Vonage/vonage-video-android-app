@@ -14,12 +14,13 @@ import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.layout.AnimatedPane
 import androidx.compose.material3.adaptive.layout.SupportingPaneScaffold
 import androidx.compose.material3.adaptive.layout.ThreePaneScaffoldPaneScope
 import androidx.compose.material3.adaptive.navigation.rememberSupportingPaneScaffoldNavigator
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -116,7 +117,7 @@ internal fun MeetingRoomScreen(
     var showBars by remember { mutableStateOf(true) }
 
     var showAudioOutputs by remember { mutableStateOf(false) }
-    val audioOutputsSheetState = rememberModalBottomSheetState()
+    val audioOutputsSheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
 
     // Keyed to the archive state so a remote state change (another participant starting or
     // stopping the archive while this dialog is open) dismisses the pending confirmation instead
@@ -126,10 +127,13 @@ internal fun MeetingRoomScreen(
 
     var showVideoEffects by remember { mutableStateOf(false) }
     var selectedEffect by remember { mutableStateOf<VideoEffect>(VideoEffect.None) }
-    val videoEffectsSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val videoEffectsSheetState = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+    )
 
     var showParticipants by remember { mutableStateOf(false) }
-    val participantsSheetState = rememberModalBottomSheetState()
+    val participantsSheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
 
     // Wire onOpenVideoEffects to local sheet state so no VM involvement is needed.
     val effectsActions = remember(actions, uiState.enabledFeatures) {

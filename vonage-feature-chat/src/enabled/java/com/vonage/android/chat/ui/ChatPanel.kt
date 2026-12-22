@@ -27,7 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.intl.Locale
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.vonage.android.compose.components.VonageTextField
@@ -41,8 +41,6 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
-
-val dateFormat = SimpleDateFormat("hh:mm a", Locale.current.platformLocale)
 
 @Composable
 fun ChatPanel(
@@ -128,6 +126,8 @@ private fun ChatPanelMessages(
     modifier: Modifier = Modifier,
 ) {
     val scope = rememberCoroutineScope()
+    val locale = LocalLocale.current
+    val dateFormat = remember(locale) { SimpleDateFormat("hh:mm a", locale.platformLocale) }
 
     Box(
         modifier = modifier,
