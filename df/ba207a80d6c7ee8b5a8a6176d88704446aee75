@@ -1,0 +1,19 @@
+vonage-config-idea-plugin/src/main/kotlin/com/vonage/confighelper/service/VonageConfigService.kt
+  s_485b3a2b01e372::t_6330e0c3673b05 106-107
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "dfba207a80d6c7ee8b5a8a6176d88704446aee75",
+  "prompts": {},
+  "sessions": {
+    "s_485b3a2b01e372": {
+      "agent_id": {
+        "tool": "kiro",
+        "id": "sess_7bd01ea2-0e9f-4d58-b882-915119de2e11",
+        "model": "auto"
+      },
+      "human_author": "Manuel Vera <manuel.veranieto@vonage.com>"
+    }
+  }
+}
