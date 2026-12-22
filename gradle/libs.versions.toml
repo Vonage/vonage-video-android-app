@@ -15,7 +15,6 @@ composeRuntime = "1.13.1"
 composeBom = "2026.12.00"
 composeMaterial3 = "1.5.0"
 coreKtx = "1.20.0"
-coreTesting = "1.20.0"
 datastoreCore = "1.3.0"
 detekt = "1.23.8"
 detektCompose = "0.6.8"
@@ -67,7 +66,6 @@ androidx-compose-bom = { group = "androidx.compose", name = "compose-bom", versi
 androidx-compose-material3 = { group = "androidx.compose.material3", name = "material3", version.ref = "composeMaterial3" }
 androidx-compose-runtime = { group = "androidx.compose.runtime", name = "runtime", version.ref = "composeRuntime" }
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
-androidx-core-testing = { module = "androidx.core:core-testing", version.ref = "coreTesting" }
 androidx-datastore-preferences-core = { module = "androidx.datastore:datastore-preferences", version.ref = "datastoreCore" }
 androidx-espresso-core = { group = "androidx.test.espresso", name = "espresso-core", version.ref = "espressoCore" }
 androidx-exifinterface = { module = "androidx.exifinterface:exifinterface", version.ref = "exifinterface" }

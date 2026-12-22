@@ -44,7 +44,6 @@ android {
 
 dependencies {
     implementation(libs.vonage.android.sdk)
-    implementation(libs.androidx.appcompat)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.compose.runtime)
     implementation(libs.kotlinx.collections.immutable)

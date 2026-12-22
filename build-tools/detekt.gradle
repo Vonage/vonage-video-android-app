@@ -4,6 +4,7 @@ detekt {
     basePath = files("$projectDir")
     source.from(fileTree(rootProject.projectDir) {
         exclude("**/.gradle/")
+        exclude("**/.intellijPlatform/")
         exclude("**/build/")
         exclude("**/tmp/**")
         exclude("gradle/generated-config.properties")

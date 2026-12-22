@@ -46,7 +46,7 @@ fun captionsAction(
                     CaptionsUiState.IDLE -> onEnableCaptions()
                     CaptionsUiState.ENABLED -> onDisableCaptions()
                     CaptionsUiState.ENABLING,
-                    CaptionsUiState.DISABLING -> null
+                    CaptionsUiState.DISABLING -> Unit
                 }
             }
         },

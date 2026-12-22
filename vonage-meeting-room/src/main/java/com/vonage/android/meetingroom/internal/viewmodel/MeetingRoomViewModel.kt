@@ -529,7 +529,6 @@ internal class MeetingRoomViewModel(
     //endregion
 
     override fun onCleared() {
-        super.onCleared()
         endCall()
         container.activityContextHolder.clearActivityContext()
     }

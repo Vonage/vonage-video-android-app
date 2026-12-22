@@ -39,7 +39,6 @@ android {
 dependencies {
     implementation(project(":vonage-android-logger"))
     implementation(libs.androidx.core.ktx)
-    implementation(libs.androidx.appcompat)
     implementation(libs.vonage.android.sdk)
     implementation(libs.androidx.compose.runtime)
     implementation(libs.kotlinx.collections.immutable)

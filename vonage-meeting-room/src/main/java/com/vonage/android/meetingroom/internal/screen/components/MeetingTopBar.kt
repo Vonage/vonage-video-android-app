@@ -157,7 +157,6 @@ object TopBarTestTags {
     const val TOP_BAR_SHARE_ACTION = "top-bar-share-action"
     const val TOP_BAR_CAMERA_SWITCH_ACTION = "top-bar-camera-switch-action"
     const val TOP_BAR_AUDIO_SELECTOR_ACTION = "top-bar-audio-selector-action"
-    const val TOP_BAR_SETTINGS_ACTION = "top-bar-settings-action"
     const val TOP_BAR_ARCHIVING_INDICATOR = "archiving-recording-indicator"
     const val TOP_BAR_TRANSCRIPTION_INDICATOR = "archiving-transcription-indicator"
 }

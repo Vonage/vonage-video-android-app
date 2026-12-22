@@ -9,6 +9,7 @@ import com.vonage.android.kotlin.model.VideoBitratePreset
 import com.vonage.android.kotlin.model.VideoEffect
 import io.mockk.mockk
 import io.mockk.verify
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -27,6 +28,7 @@ class FakeCallSettingsStorage(
     override suspend fun save(settings: PersistedCallSettings) { saved = settings }
 }
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class CallSettingsHolderTest {
 
     private val testScope = TestScope(UnconfinedTestDispatcher())
