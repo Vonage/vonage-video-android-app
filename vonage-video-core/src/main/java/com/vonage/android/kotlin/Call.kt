@@ -685,6 +685,13 @@ class Call internal constructor(
                 subscriber.subscribeToCaptions = true
                 subscriber.setCaptionsListener(selfCaptionsDelegate)
                 applyCaptionsTranslationIfSet(subscriber)
+                // Captions may have been disabled while session.subscribe was in flight on
+                // Dispatchers.Main; without this check the new subscriber would stay active
+                // and keep delivering own captions after the user turned them off.
+                if (!captionsEnabled) {
+                    unsubscribeHiddenSelfSubscriber(subscriber)
+                    return@launch
+                }
                 val previousSubscriber = selfCaptionsSubscriber
                 selfCaptionsSubscriber = subscriber
                 previousSubscriber?.let(::unsubscribeHiddenSelfSubscriber)

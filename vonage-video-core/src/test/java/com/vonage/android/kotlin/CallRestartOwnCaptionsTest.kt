@@ -181,6 +181,37 @@ class CallRestartOwnCaptionsTest : CallTestBase() {
         }
 
     @Test
+    fun `restartOwnCaptions racing a disable should not leave the new subscriber active`() =
+        runTest(testDispatcher) {
+            val call = createCall()
+            val stream = createVonageStream("pub-stream", "Me")
+            every { mockVonagePublisher.stream } returns stream
+            val subscriber = mockk<VonageSubscriber>(relaxed = true)
+            // session.subscribe runs inside withContext(Dispatchers.Main); simulate the user
+            // disabling captions while that call is in flight, before it resumes on the IO
+            // dispatcher and would otherwise install the subscriber unconditionally.
+            every { mockSession.subscribe(any(), stream) } answers {
+                call.disableCaptions()
+                callScheduler.runCurrent()
+                subscriber
+            }
+
+            call.connect(mockContext).test {
+                triggerConnectedAndWaitForPublisher()
+                awaitItem() // Connected
+
+                call.enableCaptions()
+                runCurrent()
+
+                call.restartOwnCaptions()
+                runCurrent()
+
+                verify { mockSession.unsubscribe(subscriber) }
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
     fun `a failing unsubscribe should not prevent creating the new subscriber`() = runTest(testDispatcher) {
         val call = createCall()
         val stream = createVonageStream("pub-stream", "Me")
