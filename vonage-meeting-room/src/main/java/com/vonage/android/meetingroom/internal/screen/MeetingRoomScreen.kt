@@ -350,6 +350,7 @@ internal fun MeetingRoomScreen(
                             ArchiveNotificationOverlay(
                                 isRecordingStartedByOthers = uiState.recordingStartedByOthers,
                                 transcriptionNotification = uiState.transcriptionNotification,
+                                captionsNotice = uiState.captionsNotice,
                             )
                             // MeetingRoomContent is always visible — the effects sheet is a
                             // ModalBottomSheet that overlays it without disturbing the publisher.
