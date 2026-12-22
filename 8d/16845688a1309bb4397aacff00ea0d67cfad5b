@@ -1,0 +1,24 @@
+vonage-video-core/src/main/java/com/vonage/android/kotlin/Call.kt
+  s_485b3a2b01e372::t_89e0da372b68fe 772-774
+vonage-video-core/src/test/java/com/vonage/android/kotlin/CallSubscriberLifecycleTest.kt
+  s_485b3a2b01e372::t_c2ae9209fd8501 16
+  s_485b3a2b01e372::t_4cc04bb3d05483 21,24
+  s_485b3a2b01e372::t_a2b7ffc0682ee2 204-229
+  s_485b3a2b01e372::t_6c88e00e83d23d 203
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8d16845688a1309bb4397aacff00ea0d67cfad5b",
+  "prompts": {},
+  "sessions": {
+    "s_485b3a2b01e372": {
+      "agent_id": {
+        "tool": "kiro",
+        "id": "sess_7bd01ea2-0e9f-4d58-b882-915119de2e11",
+        "model": "auto"
+      },
+      "human_author": "Manuel Vera <manuel.veranieto@vonage.com>"
+    }
+  }
+}
