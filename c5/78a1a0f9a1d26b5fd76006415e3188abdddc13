@@ -1,0 +1,37 @@
+vonage-config-idea-plugin/src/main/kotlin/com/vonage/confighelper/service/GradleTaskRunner.kt
+  s_485b3a2b01e372::t_4f9360a0d23457 15
+  s_485b3a2b01e372::t_3be38c419c2d1f 36
+  s_485b3a2b01e372::t_7acf5944610bec 95-97
+  s_485b3a2b01e372::t_aa555c011f4ecc 24
+vonage-config-idea-plugin/src/main/kotlin/com/vonage/confighelper/service/VonageConfigService.kt
+  s_485b3a2b01e372::t_9828e225838940 131
+  s_485b3a2b01e372::t_c030b40f88627e 167-173
+  s_485b3a2b01e372::t_4eb8d62656059c 134
+  s_485b3a2b01e372::t_59b551366cbe40 14
+  s_485b3a2b01e372::t_bcf5ef9398b69f 166,174-186
+vonage-config-idea-plugin/src/main/kotlin/com/vonage/confighelper/model/WatchedFile.kt
+  s_485b3a2b01e372::t_583c1724e0cd5f 6,12,18
+build-tools/gradle-config-plugin/src/main/kotlin/com/vonage/gradle/ThemeGeneratorPlugin.kt
+  s_485b3a2b01e372::t_cae7d67b1f3816 6
+  s_485b3a2b01e372::t_10dd7604c4f578 26-33
+vonage-config-idea-plugin/src/test/java/com/vonage/confighelper/service/VonageConfigServiceTest.kt
+  s_485b3a2b01e372::t_b1608e404e7046 8
+  s_485b3a2b01e372::t_3f9bcc97856341 1-7,9-49,60-74
+  s_485b3a2b01e372::t_80af0ba526598d 50-59
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c578a1a0f9a1d26b5fd76006415e3188abdddc13",
+  "prompts": {},
+  "sessions": {
+    "s_485b3a2b01e372": {
+      "agent_id": {
+        "tool": "kiro",
+        "id": "sess_7bd01ea2-0e9f-4d58-b882-915119de2e11",
+        "model": "auto"
+      },
+      "human_author": "Manuel Vera <manuel.veranieto@vonage.com>"
+    }
+  }
+}
