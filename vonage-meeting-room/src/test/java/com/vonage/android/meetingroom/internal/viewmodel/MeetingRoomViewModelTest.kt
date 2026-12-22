@@ -43,6 +43,7 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
 import io.mockk.verify
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
@@ -530,7 +531,7 @@ class MeetingRoomViewModelTest {
             assertEquals(true, recordingState.recordingStartedByOthers)
 
             // Wait for overlay auto-dismiss
-            testScheduler.advanceTimeBy(6000L)
+            testScheduler.advanceTimeBy(6000.milliseconds)
             val afterTimeout = awaitItem()
             assertEquals(false, afterTimeout.recordingStartedByOthers)
         }

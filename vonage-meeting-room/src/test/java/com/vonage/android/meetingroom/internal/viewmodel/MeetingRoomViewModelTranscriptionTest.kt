@@ -29,6 +29,7 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -284,7 +285,7 @@ class MeetingRoomViewModelTranscriptionTest {
             assertFalse(started.recordingStartedByOthers)
 
             // Notification auto-dismiss
-            testScheduler.advanceTimeBy(6000L)
+            testScheduler.advanceTimeBy(6000.milliseconds)
             assertEquals(null, awaitItem().transcriptionNotification)
         }
     }
@@ -309,7 +310,7 @@ class MeetingRoomViewModelTranscriptionTest {
             assertEquals(ArchivingUiState.IDLE, stopped.transcriptionUiState)
             assertEquals(TranscriptionNotification.STOPPED, stopped.transcriptionNotification)
 
-            testScheduler.advanceTimeBy(6000L)
+            testScheduler.advanceTimeBy(6000.milliseconds)
             assertEquals(null, awaitItem().transcriptionNotification)
         }
     }

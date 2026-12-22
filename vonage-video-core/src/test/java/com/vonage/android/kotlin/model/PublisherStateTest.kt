@@ -9,6 +9,7 @@ import com.vonage.android.kotlin.sdk.VonagePublisher
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -244,7 +245,7 @@ class PublisherStateTest {
         Thread.sleep(SPEAKING_TIME_THRESHOLD + 50)
         emit(0.8f)
         emit(0.8f)
-        advanceTimeBy(200)
+        advanceTimeBy(200.milliseconds)
         runCurrent()
     }
 

@@ -12,7 +12,6 @@ class SessionEventTest {
         val event1 = SessionEvent.Connected
         val event2 = SessionEvent.Connected
         assertTrue(event1 === event2)
-        assertTrue(event1 is SessionEvent)
     }
 
     @Test
@@ -20,7 +19,6 @@ class SessionEventTest {
         val event1 = SessionEvent.Disconnected
         val event2 = SessionEvent.Disconnected
         assertTrue(event1 === event2)
-        assertTrue(event1 is SessionEvent)
     }
 
     @Test
@@ -29,7 +27,6 @@ class SessionEventTest {
         val event = SessionEvent.StreamReceived(streamId)
         
         assertEquals(streamId, event.streamId)
-        assertTrue(event is SessionEvent)
     }
 
     @Test
@@ -38,7 +35,6 @@ class SessionEventTest {
         val event = SessionEvent.StreamDropped(streamId)
         
         assertEquals(streamId, event.streamId)
-        assertTrue(event is SessionEvent)
     }
 
     @Test
@@ -47,7 +43,6 @@ class SessionEventTest {
         val event = SessionEvent.Error(error)
         
         assertEquals(error, event.error)
-        assertTrue(event is SessionEvent)
     }
 
     @Test

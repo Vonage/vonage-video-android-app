@@ -4,7 +4,6 @@ import android.content.Context
 import com.okta.authfoundation.AuthFoundation
 import com.okta.authfoundation.client.OAuth2ClientBuilder
 import com.okta.authfoundation.client.OAuth2ClientConfiguration
-import com.okta.authfoundation.client.OAuth2ClientResult
 import com.okta.authfoundation.client.TokenInfo
 import com.okta.authfoundation.client.kmp.OAuth2Client
 import com.okta.authfoundation.credential.kmp.AndroidTokenEncryptionHandler
@@ -47,24 +46,20 @@ internal class OktaBrowserSignInProvider(
 
     override suspend fun signIn(context: Context): Result<SignInResult> = runCatching {
         check(config.isValid) { "Okta is not configured. See docs/AUTHENTICATION.md." }
-        val result = WebAuthentication(client).login(
-            context = context,
-            redirectUrl = config.signInRedirectUri,
-            extraRequestParameters = emptyMap(),
-            scope = config.scope,
+        val tokenData = WebAuthentication(client)
+            .login(
+                context = context,
+                redirectUrl = config.signInRedirectUri,
+                scope = config.scope.split(" "),
+            )
+            .getOrThrow()
+            .toTokenData(client.configuration)
+        val credential = credentialManager.store(tokenData).getOrThrow()
+        credentialManager.setDefault(credential).getOrThrow()
+        SignInResult(
+            accessToken = tokenData.accessToken,
+            userName = IdTokenDecoder.name(tokenData.idToken),
         )
-        when (result) {
-            is OAuth2ClientResult.Error -> throw result.exception
-            is OAuth2ClientResult.Success -> {
-                val tokenData = result.result.toTokenData(client.configuration)
-                val credential = credentialManager.store(tokenData).getOrThrow()
-                credentialManager.setDefault(credential).getOrThrow()
-                SignInResult(
-                    accessToken = tokenData.accessToken,
-                    userName = IdTokenDecoder.name(tokenData.idToken),
-                )
-            }
-        }
     }
 
     override suspend fun currentToken(): String? {

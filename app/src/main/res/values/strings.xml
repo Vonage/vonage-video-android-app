@@ -56,7 +56,4 @@
     <string name="report_success_button">Close</string>
     <string name="report_error_message">Something failed, please try again</string>
 
-    <!-- Generic -->
-    <string name="report_issue">Report issue</string>
-
 </resources>

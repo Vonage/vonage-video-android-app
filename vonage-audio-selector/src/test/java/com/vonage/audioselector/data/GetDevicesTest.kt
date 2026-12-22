@@ -40,6 +40,7 @@ internal class GetDevicesTest {
         every { bluetoothManager.connectedDeviceName } returns null
         every { context.packageManager } returns mockk<PackageManager> {
             every { hasSystemFeature(PackageManager.FEATURE_TELEPHONY) } returns hasEarpiece
+            every { hasSystemFeature(PackageManager.FEATURE_AUDIO_OUTPUT) } returns false
         }
 
         val devices = sut.invoke()
@@ -57,6 +58,7 @@ internal class GetDevicesTest {
         every { bluetoothManager.connectedDeviceName } returns "AirPods Pro"
         every { context.packageManager } returns mockk<PackageManager> {
             every { hasSystemFeature(PackageManager.FEATURE_TELEPHONY) } returns true
+            every { hasSystemFeature(PackageManager.FEATURE_AUDIO_OUTPUT) } returns false
         }
 
         val devices = sut.invoke()

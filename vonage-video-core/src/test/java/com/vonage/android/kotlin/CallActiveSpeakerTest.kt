@@ -7,6 +7,7 @@ import com.vonage.android.kotlin.internal.ActiveSpeakerTracker
 import com.vonage.android.kotlin.sdk.VonageSubscriber
 import io.mockk.every
 import io.mockk.mockk
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -40,7 +41,7 @@ class CallActiveSpeakerTest : CallTestBase() {
             call.connect(mockContext).test {
                 triggerConnectedAndWaitForPublisher()
                 awaitItem() // Connected
-                callScheduler.advanceTimeBy(activeSpeakerDebounceMillis)
+                callScheduler.advanceTimeBy(activeSpeakerDebounceMillis.milliseconds)
                 runCurrent()
 
                 assertEquals(
@@ -80,7 +81,7 @@ class CallActiveSpeakerTest : CallTestBase() {
                 runCurrent()
                 awaitItem() // StreamReceived newer
 
-                callScheduler.advanceTimeBy(activeSpeakerDebounceMillis)
+                callScheduler.advanceTimeBy(activeSpeakerDebounceMillis.milliseconds)
                 runCurrent()
 
                 assertEquals(
@@ -115,14 +116,14 @@ class CallActiveSpeakerTest : CallTestBase() {
                 capturedSessionListener!!.onStreamReceived(firstStream)
                 runCurrent()
                 awaitItem()
-                callScheduler.advanceTimeBy(activeSpeakerDebounceMillis)
+                callScheduler.advanceTimeBy(activeSpeakerDebounceMillis.milliseconds)
                 runCurrent()
                 assertEquals("sub-first", call.activeSpeaker.value?.id)
 
                 capturedSessionListener!!.onStreamReceived(laterStream)
                 runCurrent()
                 awaitItem()
-                callScheduler.advanceTimeBy(activeSpeakerDebounceMillis)
+                callScheduler.advanceTimeBy(activeSpeakerDebounceMillis.milliseconds)
                 runCurrent()
 
                 assertEquals(
@@ -160,14 +161,14 @@ class CallActiveSpeakerTest : CallTestBase() {
                 capturedSessionListener!!.onStreamReceived(newerStream)
                 runCurrent()
                 awaitItem()
-                callScheduler.advanceTimeBy(activeSpeakerDebounceMillis)
+                callScheduler.advanceTimeBy(activeSpeakerDebounceMillis.milliseconds)
                 runCurrent()
                 assertEquals("sub-newer", call.activeSpeaker.value?.id, "sub-newer should be initial fallback")
 
                 capturedSessionListener!!.onStreamDropped(newerStream)
                 runCurrent()
                 awaitItem()
-                callScheduler.advanceTimeBy(activeSpeakerDebounceMillis)
+                callScheduler.advanceTimeBy(activeSpeakerDebounceMillis.milliseconds)
                 runCurrent()
 
                 assertEquals(
@@ -227,7 +228,7 @@ class CallActiveSpeakerTest : CallTestBase() {
                     ),
                 ),
             )
-            callScheduler.advanceTimeBy(activeSpeakerDebounceMillis)
+            callScheduler.advanceTimeBy(activeSpeakerDebounceMillis.milliseconds)
             callScheduler.runCurrent()
             assertEquals("sub-camera-on", call.activeSpeaker.value?.id)
 
@@ -239,7 +240,7 @@ class CallActiveSpeakerTest : CallTestBase() {
                     ),
                 ),
             )
-            callScheduler.advanceTimeBy(activeSpeakerDebounceMillis)
+            callScheduler.advanceTimeBy(activeSpeakerDebounceMillis.milliseconds)
             callScheduler.runCurrent()
 
             assertEquals(
@@ -286,7 +287,7 @@ class CallActiveSpeakerTest : CallTestBase() {
                 ),
             )
             callScheduler.runCurrent()
-            callScheduler.advanceTimeBy(activeSpeakerDebounceMillis)
+            callScheduler.advanceTimeBy(activeSpeakerDebounceMillis.milliseconds)
             callScheduler.runCurrent()
             assertEquals("sub-speaker", call.activeSpeaker.value?.id)
 
@@ -294,7 +295,7 @@ class CallActiveSpeakerTest : CallTestBase() {
             capturedSessionListener!!.onStreamDropped(stream)
             Thread.sleep(200)
             callScheduler.runCurrent()
-            callScheduler.advanceTimeBy(activeSpeakerDebounceMillis)
+            callScheduler.advanceTimeBy(activeSpeakerDebounceMillis.milliseconds)
             callScheduler.runCurrent()
 
             assertEquals(
@@ -341,13 +342,13 @@ class CallActiveSpeakerTest : CallTestBase() {
                 ),
             )
             callScheduler.runCurrent()
-            callScheduler.advanceTimeBy(activeSpeakerDebounceMillis)
+            callScheduler.advanceTimeBy(activeSpeakerDebounceMillis.milliseconds)
             callScheduler.runCurrent()
             assertEquals("sub-speaker", call.activeSpeaker.value?.id)
 
             mockCurrentActiveSpeaker.value = ActiveSpeakerInfo(null, 0F)
             callScheduler.runCurrent()
-            callScheduler.advanceTimeBy(activeSpeakerDebounceMillis)
+            callScheduler.advanceTimeBy(activeSpeakerDebounceMillis.milliseconds)
             callScheduler.runCurrent()
 
             assertEquals(

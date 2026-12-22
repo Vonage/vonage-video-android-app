@@ -4,7 +4,6 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
-import android.os.Build
 import com.vonage.audioselector.data.bluetooth.VeraBluetoothManager
 import com.vonage.audioselector.AudioDeviceSelector
 
@@ -65,9 +64,7 @@ internal class GetDevices(
         context.packageManager.hasSystemFeature(PackageManager.FEATURE_TELEPHONY)
 
     private fun hasSpeaker(): Boolean =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
-            && context.packageManager.hasSystemFeature(PackageManager.FEATURE_AUDIO_OUTPUT)
-        ) {
+        if (context.packageManager.hasSystemFeature(PackageManager.FEATURE_AUDIO_OUTPUT)) {
             audioManager
                 .getDevices(AudioManager.GET_DEVICES_OUTPUTS)
                 .any { device -> device.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER }

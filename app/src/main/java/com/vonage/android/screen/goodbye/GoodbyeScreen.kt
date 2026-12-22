@@ -7,9 +7,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.intl.Locale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
 import androidx.compose.ui.platform.testTag
@@ -32,14 +33,14 @@ import com.vonage.android.screen.goodbye.components.RejoiningContainer
 import kotlinx.collections.immutable.persistentListOf
 import java.text.SimpleDateFormat
 
-private val dateFormat = SimpleDateFormat("dd MMM y HH:mm", Locale.current.platformLocale)
-
 @Composable
 fun GoodbyeScreen(
     actions: GoodbyeScreenActions,
     uiState: GoodbyeScreenUiState,
     modifier: Modifier = Modifier,
 ) {
+    val locale = LocalLocale.current
+    val dateFormat = remember(locale) { SimpleDateFormat("dd MMM y HH:mm", locale.platformLocale) }
     TwoPaneScaffold(
         modifier = modifier
             .testTag(GOODBYE_SCREEN_TAG)

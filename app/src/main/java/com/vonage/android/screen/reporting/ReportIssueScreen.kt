@@ -119,10 +119,11 @@ private fun ReportIssueScreenContent(
         }
 
         if (uiState.isError) {
+            val errorMessage = stringResource(R.string.report_error_message)
             LaunchedEffect(uiState) {
                 Toast.makeText(
                     context,
-                    context.getString(R.string.report_error_message),
+                    errorMessage,
                     Toast.LENGTH_SHORT
                 ).show()
             }

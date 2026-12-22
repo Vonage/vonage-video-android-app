@@ -10,6 +10,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.graphics.scale
+import androidx.core.view.drawToBitmap
 import com.vonage.android.di.DefaultDispatcher
 import com.vonage.android.di.IODispatcher
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -38,11 +39,7 @@ class ImageProcessor @Inject constructor(
 
     suspend fun extractImageFromWindow(window: Window): Result<ImageBitmap> =
         runCatching {
-            val view = window.decorView
-            view.isDrawingCacheEnabled = true
-            val bitmap = Bitmap.createBitmap(view.drawingCache)
-            view.isDrawingCacheEnabled = false
-            return Result.success(bitmap.asImageBitmap())
+            window.decorView.drawToBitmap().asImageBitmap()
         }
 
     suspend fun encodeImageToBase64(imageBitmap: ImageBitmap?): String =

@@ -6,6 +6,7 @@ plugins {
 android {
     namespace = "com.vonage.sample.meetingroom"
     compileSdk = libs.versions.compileSdk.get().toInt()
+    compileSdkMinor = libs.versions.compileSdkMinor.get().toInt()
 
     defaultConfig {
         applicationId = "com.vonage.sample.meetingroom"

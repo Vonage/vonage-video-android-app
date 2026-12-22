@@ -4,6 +4,7 @@ import app.cash.turbine.test
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -39,11 +40,11 @@ class CoroutinePollerTest {
             assertEquals("data1", awaitItem())
             
             // Advance time by polling delay
-            advanceTimeBy(pollingDelay)
+            advanceTimeBy(pollingDelay.milliseconds)
             assertEquals("data2", awaitItem())
             
             // Advance time by polling delay again
-            advanceTimeBy(pollingDelay)
+            advanceTimeBy(pollingDelay.milliseconds)
             assertEquals("data3", awaitItem())
             
             // Cancel the flow
@@ -67,11 +68,11 @@ class CoroutinePollerTest {
             assertEquals("test_data", awaitItem())
             
             // Second emission after delay
-            advanceTimeBy(pollingDelay)
+            advanceTimeBy(pollingDelay.milliseconds)
             assertEquals("test_data", awaitItem())
             
             // Third emission after another delay
-            advanceTimeBy(pollingDelay)
+            advanceTimeBy(pollingDelay.milliseconds)
             assertEquals("test_data", awaitItem())
             
             cancel()
@@ -111,7 +112,7 @@ class CoroutinePollerTest {
             sut.cancel()
             
             // Advance time and verify no more emissions
-            advanceTimeBy(pollingDelay * 2)
+            advanceTimeBy((pollingDelay * 2).milliseconds)
             expectNoEvents()
             
             cancel()
@@ -189,10 +190,10 @@ class CoroutinePollerTest {
         intPoller.poll(pollingDelay).test {
             assertEquals(1, awaitItem())
             
-            advanceTimeBy(pollingDelay)
+            advanceTimeBy(pollingDelay.milliseconds)
             assertEquals(2, awaitItem())
             
-            advanceTimeBy(pollingDelay)
+            advanceTimeBy(pollingDelay.milliseconds)
             assertEquals(3, awaitItem())
             
             cancel()

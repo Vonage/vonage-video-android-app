@@ -21,6 +21,5 @@ class AudioPlayerViewModel @Inject constructor(
 
     override fun onCleared() {
         audioPlayer.release()
-        super.onCleared()
     }
 }

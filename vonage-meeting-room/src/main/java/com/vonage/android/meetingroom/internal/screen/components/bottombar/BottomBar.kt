@@ -9,7 +9,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.safeContentPadding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
@@ -88,9 +89,15 @@ internal fun BottomBar(
     val scope = rememberCoroutineScope()
 
     var showMoreActions by remember { mutableStateOf(false) }
-    val moreActionsSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val moreActionsSheetState = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+    )
     var showReporting by remember { mutableStateOf(false) }
-    val reportSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val reportSheetState = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+    )
 
     val density = LocalDensity.current
     val actionWidth = with(density) { VonageVideoTheme.dimens.minTouchTarget.toPx() }
@@ -293,12 +300,9 @@ private fun actionsFactory(
 
 object BottomBarTestTags {
     const val BOTTOM_BAR_PARTICIPANTS_BUTTON = "bottom-bar-participants-button"
-    const val BOTTOM_BAR_PARTICIPANTS_BADGE = "bottom-bar-participants-badge"
     const val BOTTOM_BAR_END_CALL_BUTTON = "meeting-room-end-call-button"
     const val BOTTOM_BAR_CAMERA_BUTTON = "meeting-room-camera"
     const val BOTTOM_BAR_MIC_BUTTON = "meeting-room-mic"
-    const val BOTTOM_BAR_GRID_LAYOUT_BUTTON = "bottom-bar-grid-layout-button"
-    const val BOTTOM_BAR_ACTIVE_SPEAKER_LAYOUT_BUTTON = "bottom-bar-active-speaker-layout-button"
     const val BOTTOM_BAR_MORE_BUTTON = "more-options"
 }
 

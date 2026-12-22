@@ -7,8 +7,6 @@ import android.media.ImageReader
 import android.media.projection.MediaProjection
 import android.os.Handler
 import android.os.HandlerThread
-import android.util.DisplayMetrics
-import android.view.WindowManager
 import com.opentok.android.BaseVideoCapturer
 
 /**
@@ -27,17 +25,12 @@ internal class ScreenSharingCapturer(
     private val screenShareContentHint: VideoContentHint = VideoContentHint.TEXT,
 ) : BaseVideoCapturer() {
 
-    private val windowManager = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
     private lateinit var imageReader: ImageReader
     private var virtualDisplay: VirtualDisplay? = null
     private var backgroundHandler: Handler? = null
     private var backgroundThread: HandlerThread? = null
     private var capturing = false
-    private val density: Int by lazy {
-        val displayMetrics = DisplayMetrics()
-        windowManager.defaultDisplay.getMetrics(displayMetrics)
-        displayMetrics.densityDpi
-    }
+    private val density: Int = context.resources.configuration.densityDpi
 
     override fun init() {}
 

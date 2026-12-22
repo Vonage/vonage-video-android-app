@@ -7,7 +7,9 @@ plugins {
 android {
     namespace = "com.vonage.audioselector"
     compileSdk {
-        version = release(libs.versions.compileSdk.get().toInt())
+        version = release(libs.versions.compileSdk.get().toInt()) {
+            minorApiLevel = libs.versions.compileSdkMinor.get().toInt()
+        }
     }
 
     defaultConfig {
@@ -42,7 +44,6 @@ android {
 
 dependencies {
     implementation(libs.vonage.android.sdk)
-    implementation(libs.androidx.appcompat)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.compose.runtime)
     implementation(libs.kotlinx.collections.immutable)

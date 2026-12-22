@@ -27,6 +27,7 @@ val featureDimensions = mapOf(
 android {
     namespace = "com.vonage.android.baselineprofile"
     compileSdk = libs.versions.compileSdk.get().toInt()
+    compileSdkMinor = libs.versions.compileSdkMinor.get().toInt()
 
     defaultConfig {
         // BaselineProfileRule requires API 28+.

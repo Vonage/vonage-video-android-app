@@ -8,7 +8,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.intl.Locale
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import com.vonage.android.archiving.Archive
 import com.vonage.android.archiving.ArchiveId
@@ -57,7 +57,7 @@ internal fun ArchiveListPreview() {
             ArchivesContainer(
                 onDownloadArchive = {},
                 style = ArchiveListStyle(
-                    dateFormat = SimpleDateFormat("dd MMM y HH:mm", Locale.current.platformLocale),
+                    dateFormat = SimpleDateFormat("dd MMM y HH:mm", LocalLocale.current.platformLocale),
                     containerTitle = "Title",
                     emptyLabel = "Empty"
                 ),

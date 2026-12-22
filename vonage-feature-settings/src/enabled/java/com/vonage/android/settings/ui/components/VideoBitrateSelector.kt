@@ -7,12 +7,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -65,11 +63,12 @@ private fun BitrateSlider(
     config: VideoBitrateConfig,
     onConfigChange: (VideoBitrateConfig) -> Unit,
 ) {
-    var sliderValue by remember(config.maxBitrate) {
-        mutableFloatStateOf(
-            config.maxBitrate?.toFloat()
+    val sliderState = remember(config.maxBitrate) {
+        SliderState(
+            value = config.maxBitrate?.toFloat()
                 ?.coerceIn(VONAGE_VIDEO_MIN_BITRATE, VONAGE_VIDEO_MAX_BITRATE)
                 ?: VONAGE_VIDEO_MIN_BITRATE,
+            trackRange = VONAGE_VIDEO_MIN_BITRATE..VONAGE_VIDEO_MAX_BITRATE,
         )
     }
     Column {
@@ -84,12 +83,11 @@ private fun BitrateSlider(
         Spacer(modifier = Modifier.height(VonageVideoTheme.dimens.spaceXSmall))
 
         Slider(
-            value = sliderValue,
-            onValueChange = { sliderValue = it },
+            state = sliderState,
+            onValueChange = { sliderState.value = it },
             onValueChangeFinished = {
-                onConfigChange(config.copy(maxBitrate = sliderValue.roundToInt()))
+                onConfigChange(config.copy(maxBitrate = sliderState.value.roundToInt()))
             },
-            valueRange = VONAGE_VIDEO_MIN_BITRATE..VONAGE_VIDEO_MAX_BITRATE,
             modifier = Modifier.fillMaxWidth(),
             colors = SliderDefaults.colors(
                 thumbColor = VonageVideoTheme.colors.primary,
@@ -109,7 +107,7 @@ private fun BitrateSlider(
             )
             Spacer(modifier = Modifier.weight(1f))
             Text(
-                text = sliderValue.formatBitrate(),
+                text = sliderState.value.formatBitrate(),
                 style = VonageVideoTheme.typography.bodyBaseSemibold,
                 color = VonageVideoTheme.colors.primary,
             )

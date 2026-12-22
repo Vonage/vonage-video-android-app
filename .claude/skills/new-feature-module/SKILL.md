@@ -39,7 +39,7 @@ Rules that keep both flavors compiling against the same callers:
 - Composables in `disabled` keep the same signature and emit nothing, so call sites don't need `if` checks.
 - Any manifest additions that only make sense when enabled (permissions, activities, intent filters) go in `src/enabled/AndroidManifest.xml`, like okta.
 - Tests for the real implementation live in `src/testEnabled` (there is nothing worth testing in `disabled`). Run them with `./gradlew :vonage-feature-<name>:testEnabledDebugUnitTest`.
-- Build file essentials: `alias(libs.plugins.android.library)`, `kotlin.compose` if it has UI, `compileSdk`/`minSdk` from `libs.versions`, Java 17, `testOptions.unitTests.all { it.useJUnitPlatform() }`, and
+- Build file essentials: `alias(libs.plugins.android.library)`, `kotlin.compose` if it has UI, `compileSdk`/`compileSdkMinor`/`minSdk` from `libs.versions` (Compose 1.13 requires compileSdk 37.1+), Java 17, `testOptions.unitTests.all { it.useJUnitPlatform() }`, and
   ```kotlin
   flavorDimensions += "<name>"
   productFlavors { create("enabled") { dimension = "<name>" }; create("disabled") { dimension = "<name>" } }

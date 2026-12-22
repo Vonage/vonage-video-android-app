@@ -9,14 +9,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -107,9 +105,10 @@ private fun AudioBitrateSlider(
     onBitrateChange: (Int?) -> Unit,
     enabled: Boolean,
 ) {
-    var sliderValue by remember(bitrate) {
-        mutableFloatStateOf(
-            bitrate.toFloat().coerceIn(AUDIO_BITRATE_MIN, AUDIO_BITRATE_MAX),
+    val sliderState = remember(bitrate) {
+        SliderState(
+            value = bitrate.toFloat().coerceIn(AUDIO_BITRATE_MIN, AUDIO_BITRATE_MAX),
+            trackRange = AUDIO_BITRATE_MIN..AUDIO_BITRATE_MAX,
         )
     }
 
@@ -126,7 +125,7 @@ private fun AudioBitrateSlider(
                 color = VonageVideoTheme.colors.tertiary,
             )
             Text(
-                text = sliderValue.formatBitrate(),
+                text = sliderState.value.formatBitrate(),
                 style = VonageVideoTheme.typography.caption,
                 color = VonageVideoTheme.colors.secondary,
             )
@@ -135,20 +134,19 @@ private fun AudioBitrateSlider(
         Spacer(modifier = Modifier.height(VonageVideoTheme.dimens.spaceXSmall))
 
         Slider(
-            value = sliderValue,
+            state = sliderState,
             onValueChange = if (enabled) {
-                { sliderValue = it }
+                { sliderState.value = it }
             } else {
                 {}
             },
             onValueChangeFinished = if (enabled) {
                 {
-                    onBitrateChange(sliderValue.roundToInt())
+                    onBitrateChange(sliderState.value.roundToInt())
                 }
             } else {
                 {}
             },
-            valueRange = AUDIO_BITRATE_MIN..AUDIO_BITRATE_MAX,
             modifier = Modifier.fillMaxWidth(),
             enabled = enabled,
             colors = SliderDefaults.colors(
