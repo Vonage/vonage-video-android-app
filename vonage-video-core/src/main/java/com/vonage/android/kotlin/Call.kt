@@ -36,12 +36,15 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
@@ -60,6 +63,7 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.sample
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.concurrent.ConcurrentHashMap
@@ -90,23 +94,30 @@ class Call internal constructor(
     private val session: VonageSession,
     private val publisherFactory: PublisherFactory,
     private val signalPlugins: List<SignalPlugin>,
-    coroutineDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    private val coroutineDispatcher: CoroutineDispatcher = Dispatchers.IO,
     activeSpeakerTrackerOverride: ActiveSpeakerTracker? = null,
 ) : CallFacade {
 
     private lateinit var context: Context
 
     private val coroutineScope = CoroutineScope(SupervisorJob() + coroutineDispatcher)
+
+    // Subscriber lifecycles and tracker state share one lane so they never run concurrently.
+    private val callStateDispatcher = coroutineDispatcher.limitedParallelism(1)
+
     private var participantsOnScreenJob: Job? = null
     private var activeSpeakerTrackerJob: Job? = null
     private var screenSharingJob: Job? = null
 
     /** Tracks active speaker based on audio levels across all participants */
     private val activeSpeakerTracker = activeSpeakerTrackerOverride
-        ?: ActiveSpeakerTracker(coroutineScope = coroutineScope)
+        ?: ActiveSpeakerTracker(coroutineScope = coroutineScope, dispatcher = callStateDispatcher)
 
     /** Thread-safe map of all participants (publishers and subscribers) keyed by stream ID */
     private val participants = ConcurrentHashMap<String, Participant>()
+
+    // Each job owns its subscriber from creation to release, so cancelling it covers a creation in flight.
+    private val subscriberJobs = ConcurrentHashMap<String, Job>()
 
     /** Internal flow that emits on every participant change, throttled before exposing */
     private val _participantsInternalFlow =
@@ -686,57 +697,81 @@ class Call internal constructor(
 
     /**
      * Creates and subscribes to a remote participant's stream.
-     * Adds the subscriber to the participants map and starts audio level monitoring.
      */
-    @Suppress("TooGenericExceptionCaught")
     private fun addSubscriber(stream: VonageStream) {
         vonageLogger.d(TAG, "Add subscriber ${stream.name} [${stream.streamId}]")
-        coroutineScope.launch {
-            try {
-                val participant = withContext(Dispatchers.Main) {
-                    val subscriber = session.subscribe(context, stream)
-                    subscriber.setCaptionsListener(captionsDelegate)
-                    subscriber.subscribeToCaptions = captionsEnabled
-                    applyCaptionsTranslationIfSet(subscriber)
-                    ParticipantState(vonageSubscriber = subscriber)
-                }
-                participant.registerListeners()
-                participants[stream.streamId] = participant
-                updateParticipants()
-                launch { participant.setup() }
-                observeSubscriberAudioLevel(participant)
-            } catch (e: Exception) {
-                vonageLogger.e(TAG, "Failed to add subscriber ${stream.streamId}", e)
-            }
+        val onFailure = CoroutineExceptionHandler { _, e ->
+            vonageLogger.e(TAG, "Subscriber ${stream.streamId} failed", e)
         }
-    }
-
-    /**
-     * Observes audio levels for a participant and feeds them to the active speaker tracker.
-     */
-    private fun observeSubscriberAudioLevel(participant: Participant) {
-        coroutineScope.launch {
-            participant.audioLevel.collect { movingAvg ->
-                activeSpeakerTracker.onSubscriberAudioLevelUpdated(
-                    streamId = participant.id,
-                    movingAvg = movingAvg
-                )
-            }
+        val previous = subscriberJobs[stream.streamId]?.apply { cancel() }
+        val job = coroutineScope.launch(callStateDispatcher + onFailure) {
+            // Two live subscribers to the same stream must never overlap.
+            previous?.join()
+            runSubscriber(stream)
         }
+        subscriberJobs[stream.streamId] = job
+        job.invokeOnCompletion { subscriberJobs.remove(stream.streamId, job) }
     }
 
     /**
      * Removes a subscriber when their stream is dropped.
-     * Cleans up resources and updates the active speaker if needed.
      */
     private fun removeSubscriber(stream: VonageStream) {
-        val subscriber = participants[stream.streamId] ?: return
-        coroutineScope.launch {
-            activeSpeakerTracker.onSubscriberDestroyed(stream.streamId)
-            participants.remove(stream.streamId)
+        // Left in the map until it completes, so a re-add can wait for the release.
+        subscriberJobs[stream.streamId]?.cancel()
+    }
+
+    private suspend fun runSubscriber(stream: VonageStream) {
+        var created: ParticipantState? = null
+        try {
+            // The block can complete after cancellation; `created` lets finally release it.
+            withContext(Dispatchers.Main) { created = createParticipantOrNull(stream) }
+            val participant = created ?: return
+            participant.registerListeners()
+            participants[stream.streamId] = participant
+            updateParticipants()
+            coroutineScope {
+                launch(coroutineDispatcher) { participant.setup() }
+                participant.audioLevel.collect { movingAvg ->
+                    activeSpeakerTracker.onSubscriberAudioLevelUpdated(
+                        streamId = participant.id,
+                        movingAvg = movingAvg,
+                    )
+                }
+            }
+        } finally {
+            val participant = created
+            // On endSession, session.disconnect() tears the subscribers down instead.
+            if (participant != null && this@Call.coroutineScope.isActive) {
+                withContext(NonCancellable) { releaseSubscriber(participant) }
+            }
+        }
+    }
+
+    @Suppress("TooGenericExceptionCaught")
+    private fun createParticipantOrNull(stream: VonageStream): ParticipantState? {
+        var subscriber: VonageSubscriber? = null
+        return try {
+            subscriber = session.subscribe(context, stream)
+            subscriber.setCaptionsListener(captionsDelegate)
+            subscriber.subscribeToCaptions = captionsEnabled
+            applyCaptionsTranslationIfSet(subscriber)
+            ParticipantState(vonageSubscriber = subscriber)
+        } catch (e: Exception) {
+            vonageLogger.e(TAG, "Failed to add subscriber ${stream.streamId}", e)
+            subscriber?.let { session.unsubscribe(it) }
+            null
+        }
+    }
+
+    private suspend fun releaseSubscriber(participant: ParticipantState) {
+        if (participants.remove(participant.id, participant)) {
+            activeSpeakerTracker.onSubscriberDestroyed(participant.id)
             updateParticipants()
         }
-        subscriber.clean(session)
+        withContext(Dispatchers.Main) {
+            if (this@Call.coroutineScope.isActive) participant.clean(session)
+        }
     }
     //endregion
 
