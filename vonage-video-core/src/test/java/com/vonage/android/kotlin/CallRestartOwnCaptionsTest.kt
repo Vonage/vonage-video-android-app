@@ -238,4 +238,33 @@ class CallRestartOwnCaptionsTest : CallTestBase() {
     }
 
     // endregion
+
+    // region Hidden self-subscriber audio
+
+    @Test
+    fun `createHiddenSelfSubscriber should stay subscribed to audio and mute via volume`() =
+        runTest(testDispatcher) {
+            // Unsubscribing from audio (subscribeToAudio = false) also stops this SDK from ever
+            // delivering captions for the stream (see vonage-video-ios-app#477), so the hidden
+            // subscriber must stay subscribed and mute through audioVolume instead.
+            val call = createCall()
+            val stream = createVonageStream("pub-stream", "Me")
+            every { mockVonagePublisher.stream } returns stream
+            val subscriber = mockk<VonageSubscriber>(relaxed = true)
+            every { mockSession.subscribe(any(), stream) } returns subscriber
+
+            call.connect(mockContext).test {
+                triggerConnectedAndWaitForPublisher()
+                awaitItem() // Connected
+
+                call.enableCaptions()
+                runCurrent()
+
+                verify { subscriber.subscribeToAudio = true }
+                verify { subscriber.audioVolume = 0.0 }
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    // endregion
 }

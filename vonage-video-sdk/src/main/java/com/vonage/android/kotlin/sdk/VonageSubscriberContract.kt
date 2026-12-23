@@ -17,6 +17,14 @@ interface VonageSubscriber {
     var subscribeToAudio: Boolean
     var subscribeToCaptions: Boolean
 
+    /**
+     * Playback volume for this subscriber, from 0 (muted) to 100 (full).
+     *
+     * Prefer this to silence a subscriber instead of setting [subscribeToAudio] to `false`:
+     * unsubscribing from audio also stops caption delivery for that stream on this SDK.
+     */
+    var audioVolume: Double
+
     fun reinitializeRenderer()
     fun setStreamListener(listener: VonageSubscriberStreamListener?)
     fun setVideoListener(listener: VonageSubscriberVideoListener?)

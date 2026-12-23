@@ -669,7 +669,8 @@ class Call internal constructor(
 
     /**
      * Creates a hidden subscriber for the publisher's own stream to receive self-captions.
-     * Configures the subscriber with audio and video disabled to avoid echo and rendering overhead.
+     * Video is disabled to avoid rendering overhead; audio stays subscribed but muted via
+     * [VonageSubscriber.audioVolume] to avoid echo without losing caption delivery.
      * Releases any previous hidden subscriber at the moment the new one takes over, so two
      * consecutive restarts never leave an orphan.
      */
@@ -680,7 +681,11 @@ class Call internal constructor(
                 val subscriber = withContext(Dispatchers.Main) {
                     session.subscribe(context, stream)
                 }
-                subscriber.subscribeToAudio = false
+                // Stay subscribed to audio and mute via volume instead of subscribeToAudio =
+                // false: unsubscribing from audio also stops this SDK from ever delivering
+                // captions for the stream, even though hasCaptions keeps reporting true.
+                subscriber.subscribeToAudio = true
+                subscriber.audioVolume = HIDDEN_SELF_SUBSCRIBER_MUTED_VOLUME
                 subscriber.subscribeToVideo = false
                 subscriber.subscribeToCaptions = true
                 subscriber.setCaptionsListener(selfCaptionsDelegate)
@@ -907,5 +912,6 @@ class Call internal constructor(
         private const val ACTIVE_SPEAKER_DEBOUNCE_MILLIS = 250L
         private const val VISIBILITY_MONITOR_ENABLED = false
         private const val DEGRADATION_PREF_RESTART_DELAY_MS = 200L
+        private const val HIDDEN_SELF_SUBSCRIBER_MUTED_VOLUME = 0.0
     }
 }
