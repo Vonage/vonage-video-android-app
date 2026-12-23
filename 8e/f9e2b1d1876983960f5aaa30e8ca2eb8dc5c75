@@ -1,0 +1,65 @@
+gradle/libs.versions.toml
+  h_25498f8d57a266 3-4
+  h_25498f8d57a266 6,14-18,24,27,29-30,32-33,39,42,46,51-52,146,152
+.claude/skills/new-feature-module/SKILL.md
+  h_25498f8d57a266 42
+app/build.gradle.kts
+  h_25498f8d57a266 76,329-330,367
+baselineprofile/build.gradle.kts
+  h_25498f8d57a266 30
+gradle/wrapper/gradle-wrapper.properties
+  h_25498f8d57a266 3-7
+gradlew
+  h_25498f8d57a266 1,4,18-19,22-64,68,70-82,85-89,92,96,103,110-114,123,125,134-137,141,145-160,163-169,172-176,178-187,189-197,202-246
+gradlew.bat
+  h_25498f8d57a266 16-17,19,22,26-54,57-58,73,75-79,81-82,90-94,96-97,104-107,109-112
+vonage-android-logger/build.gradle.kts
+  h_25498f8d57a266 9
+vonage-audio-selector/build.gradle.kts
+  h_25498f8d57a266 10-12
+vonage-config-idea-plugin/build.gradle.kts
+  h_25498f8d57a266 4
+vonage-feature-archiving/build.gradle.kts
+  h_25498f8d57a266 9
+vonage-feature-audio-effects/build.gradle.kts
+  h_25498f8d57a266 10
+vonage-feature-captions/build.gradle.kts
+  h_25498f8d57a266 9
+vonage-feature-chat/build.gradle.kts
+  h_25498f8d57a266 10
+vonage-feature-okta/build.gradle.kts
+  h_25498f8d57a266 10
+vonage-feature-reactions/build.gradle.kts
+  h_25498f8d57a266 10
+vonage-feature-screensharing/build.gradle.kts
+  h_25498f8d57a266 10
+vonage-feature-settings/build.gradle.kts
+  h_25498f8d57a266 10
+vonage-feature-video-effects/build.gradle.kts
+  h_25498f8d57a266 10
+vonage-meeting-room-sample-app/build.gradle.kts
+  h_25498f8d57a266 9
+vonage-meeting-room/build.gradle.kts
+  h_25498f8d57a266 10
+vonage-vera-api-client/build.gradle.kts
+  h_25498f8d57a266 9
+vonage-video-core/build.gradle.kts
+  h_25498f8d57a266 9
+vonage-video-sdk/build.gradle.kts
+  h_25498f8d57a266 9
+vonage-video-ui-compose/build.gradle.kts
+  h_25498f8d57a266 12
+vonage-video-ui-compose/src/main/java/com/vonage/android/compose/components/DropdownSelector.kt
+  h_25498f8d57a266 11
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8ef9e2b1d1876983960f5aaa30e8ca2eb8dc5c75",
+  "prompts": {},
+  "humans": {
+    "h_25498f8d57a266": {
+      "author": "Manuel Vera <manuel.veranieto@vonage.com>"
+    }
+  }
+}

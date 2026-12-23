@@ -1,0 +1,30 @@
+vonage-video-core/src/test/java/com/vonage/android/kotlin/CallSubscriberLifecycleTest.kt
+  h_25498f8d57a266 15,36,103,268
+app/src/test/java/com/vonage/android/util/coroutines/CoroutinePollerTest.kt
+  h_25498f8d57a266 7,43,47,71,75,115,193,196
+vonage-meeting-room/src/test/java/com/vonage/android/meetingroom/internal/viewmodel/MeetingRoomViewModelTest.kt
+  h_25498f8d57a266 46,534
+vonage-meeting-room/src/test/java/com/vonage/android/meetingroom/internal/viewmodel/MeetingRoomViewModelTranscriptionTest.kt
+  h_25498f8d57a266 32,288,313
+vonage-video-core/src/test/java/com/vonage/android/kotlin/CallActiveSpeakerTest.kt
+  h_25498f8d57a266 10,44,84,119,126,164,171,231,243,290,298,345,351
+vonage-video-core/src/test/java/com/vonage/android/kotlin/CallTest.kt
+  h_25498f8d57a266 21,475,511,552,763,800
+vonage-video-core/src/test/java/com/vonage/android/kotlin/internal/CaptionsHideSchedulerTest.kt
+  h_25498f8d57a266 3,36,46,49,62,74,86,96,99,103
+vonage-video-core/src/test/java/com/vonage/android/kotlin/model/ParticipantStateVideoQualityTest.kt
+  h_25498f8d57a266 16,34,56,59,69,72,86,97,108,113,124,127,139,143
+vonage-video-core/src/test/java/com/vonage/android/kotlin/model/PublisherStateTest.kt
+  h_25498f8d57a266 12,248
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0a823ed317aca9b30a6222b737f87569760f81c8",
+  "prompts": {},
+  "humans": {
+    "h_25498f8d57a266": {
+      "author": "Manuel Vera <manuel.veranieto@vonage.com>"
+    }
+  }
+}
