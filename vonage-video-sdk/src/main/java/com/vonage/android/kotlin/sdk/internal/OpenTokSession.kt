@@ -143,12 +143,7 @@ internal class OpenTokSession(
             return
         }
         session.setSignalListener { _, type, data, connection ->
-            val conn = connection?.let {
-                VonageConnection(
-                    connectionId = it.connectionId,
-                    creationTime = it.creationTime?.time ?: 0,
-                )
-            }
+            val conn = toVonageConnectionOrNull(connection?.connectionId, connection?.creationTime?.time)
             listener.onSignalReceived(type, data, conn)
         }
     }
@@ -192,6 +187,19 @@ internal class OpenTokSession(
 }
 
 // region Mapping helpers
+
+/**
+ * Maps a raw OpenTok signal connection to a [VonageConnection], or `null` when [connectionId]
+ * is itself `null`.
+ *
+ * A signal sent by the server through the REST API (not by a participant) arrives with a
+ * non-null `Connection` whose `connectionId` is itself null, rather than with a null
+ * `Connection` — forwarding that null id would crash [VonageConnection], whose `connectionId`
+ * is non-null. Callers (e.g. [com.vonage.android.kotlin.Call]'s `ServerSignalPlugin` dispatch)
+ * also rely on a null [VonageConnection] to mean "sent by the server".
+ */
+internal fun toVonageConnectionOrNull(connectionId: String?, creationTimeMillis: Long?): VonageConnection? =
+    connectionId?.let { id -> VonageConnection(connectionId = id, creationTime = creationTimeMillis ?: 0) }
 
 internal fun Stream.toVonage(): VonageStream = VonageStream(
     streamId = streamId,
