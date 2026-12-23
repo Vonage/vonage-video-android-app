@@ -1,0 +1,22 @@
+vonage-video-sdk/src/main/java/com/vonage/android/kotlin/sdk/internal/OpenTokSession.kt
+  s_8434caf0962221::t_54d22d38d88404 146
+  s_8434caf0962221::t_b51abe626b0f71 191-203
+vonage-video-sdk/src/test/java/com/vonage/android/kotlin/sdk/internal/OpenTokSessionTest.kt
+  s_8434caf0962221::t_b0ae81a364bb68 1-35
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "dc75d5319eefec3fbdc15bea602bab97a509cdcd",
+  "prompts": {},
+  "sessions": {
+    "s_8434caf0962221": {
+      "agent_id": {
+        "tool": "kiro",
+        "id": "sess_b86855ca-755f-4f94-988c-2c90c6f414f5",
+        "model": "auto"
+      },
+      "human_author": "jorgesanmartin-vng <jorge.sanmartin@vonage.com>"
+    }
+  }
+}
