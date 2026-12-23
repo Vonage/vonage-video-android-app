@@ -4,6 +4,7 @@ import android.app.NotificationManager
 import android.content.Context
 import com.vonage.android.archiving.VonageArchiving
 import com.vonage.android.archiving.di.ArchivingModule
+import com.vonage.android.captions.CaptionsSignalPlugin
 import com.vonage.android.captions.VonageCaptions
 import com.vonage.android.chat.ChatModule
 import com.vonage.android.fx.data.BackgroundEffectsRepository
@@ -18,6 +19,7 @@ import com.vonage.android.kotlin.signal.ChatSignalPlugin
 import com.vonage.android.meetingroom.api.MeetingRoomFeature
 import com.vonage.android.meetingroom.api.MeetingRoomPrebuilt
 import com.vonage.android.meetingroom.api.SessionKeyHolder
+import com.vonage.android.meetingroom.internal.factory.createCaptionsSignalPlugin
 import com.vonage.android.meetingroom.internal.factory.createVonageCaptions
 import com.vonage.android.meetingroom.internal.factory.createVonageScreenSharing
 import com.vonage.android.meetingroom.internal.service.MeetingRoomForegroundServiceHandler
@@ -87,7 +89,7 @@ internal class MeetingRoomContainer(
             context = applicationContext,
             sdkFactory = sdkFactory,
             publisherFactory = publisherFactory,
-            signalPlugins = listOfNotNull(chatSignalPlugin, reactionSignalPlugin),
+            signalPlugins = listOfNotNull(chatSignalPlugin, reactionSignalPlugin, captionsSignalPlugin),
         )
     }
 
@@ -101,6 +103,10 @@ internal class MeetingRoomContainer(
 
     val vonageCaptions: VonageCaptions by lazy {
         createVonageCaptions(apiClient)
+    }
+
+    private val captionsSignalPlugin: CaptionsSignalPlugin by lazy {
+        createCaptionsSignalPlugin(vonageCaptions)
     }
 
     val vonageScreenSharing: VonageScreenSharing by lazy {

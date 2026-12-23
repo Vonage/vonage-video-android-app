@@ -98,6 +98,13 @@ interface SessionFacade {
     fun disableCaptions()
 
     /**
+     * Rebuilds the hidden subscriber that delivers the local user's own captions, e.g. after a
+     * session migration restarted the captions job on the backend. No-op when captions are off;
+     * remote subscribers and the publisher are not touched. Default body keeps fakes compiling.
+     */
+    fun restartOwnCaptions() = Unit
+
+    /**
      * Translates received captions (including the local user's own) into [languageCode],
      * one of [CAPTIONS_TRANSLATION_LANGUAGES], or shows them in the spoken language when `null`.
      * Applies immediately and to subscribers that join later.
