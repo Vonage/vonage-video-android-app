@@ -1,0 +1,21 @@
+vonage-video-core/src/main/java/com/vonage/android/kotlin/Call.kt
+  s_8434caf0962221::t_01e1481a7f4214 206-208,211
+  s_8434caf0962221::t_6b3e169c9c2946 682-683
+  s_8434caf0962221::t_8fecfa990007b5 699-709,719-723
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "528d367de056a8f0af5f7b4a9b2787bf8aebe383",
+  "prompts": {},
+  "sessions": {
+    "s_8434caf0962221": {
+      "agent_id": {
+        "tool": "kiro",
+        "id": "sess_b86855ca-755f-4f94-988c-2c90c6f414f5",
+        "model": "auto"
+      },
+      "human_author": "jorgesanmartin-vng <jorge.sanmartin@vonage.com>"
+    }
+  }
+}
