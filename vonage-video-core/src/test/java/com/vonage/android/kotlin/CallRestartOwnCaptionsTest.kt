@@ -244,9 +244,7 @@ class CallRestartOwnCaptionsTest : CallTestBase() {
     @Test
     fun `createHiddenSelfSubscriber should stay subscribed to audio and mute via volume`() =
         runTest(testDispatcher) {
-            // Unsubscribing from audio (subscribeToAudio = false) also stops this SDK from ever
-            // delivering captions for the stream (see vonage-video-ios-app#477), so the hidden
-            // subscriber must stay subscribed and mute through audioVolume instead.
+            // Confirmed on device: unsubscribing from audio stops caption delivery entirely.
             val call = createCall()
             val stream = createVonageStream("pub-stream", "Me")
             every { mockVonagePublisher.stream } returns stream
@@ -262,6 +260,40 @@ class CallRestartOwnCaptionsTest : CallTestBase() {
 
                 verify { subscriber.subscribeToAudio = true }
                 verify { subscriber.audioVolume = 0.0 }
+                verify { subscriber.subscribeToVideo = false }
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
+    fun `a restart that overlaps another one should cancel the first and keep only the second`() =
+        runTest(testDispatcher) {
+            val call = createCall()
+            val stream = createVonageStream("pub-stream", "Me")
+            every { mockVonagePublisher.stream } returns stream
+            val firstSubscriber = mockk<VonageSubscriber>(relaxed = true)
+            val secondSubscriber = mockk<VonageSubscriber>(relaxed = true)
+
+            call.connect(mockContext).test {
+                triggerConnectedAndWaitForPublisher()
+                awaitItem() // Connected
+
+                every { mockSession.subscribe(any(), stream) } returns firstSubscriber
+                call.enableCaptions()
+                runCurrent()
+
+                // Force a second restart while the first one's subscribe is still in flight.
+                every { mockSession.subscribe(any(), stream) } answers {
+                    every { mockSession.subscribe(any(), stream) } returns secondSubscriber
+                    call.restartOwnCaptions()
+                    callScheduler.runCurrent()
+                    firstSubscriber
+                }
+                call.restartOwnCaptions()
+                runCurrent()
+
+                verify { mockSession.unsubscribe(firstSubscriber) }
+                verify(exactly = 0) { mockSession.unsubscribe(secondSubscriber) }
                 cancelAndIgnoreRemainingEvents()
             }
         }

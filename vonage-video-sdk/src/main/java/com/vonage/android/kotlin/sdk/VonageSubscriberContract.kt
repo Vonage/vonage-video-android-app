@@ -21,7 +21,7 @@ interface VonageSubscriber {
      * Playback volume for this subscriber, from 0 (muted) to 100 (full).
      *
      * Prefer this to silence a subscriber instead of setting [subscribeToAudio] to `false`:
-     * unsubscribing from audio also stops caption delivery for that stream on this SDK.
+     * confirmed on device that unsubscribing from audio also stops caption delivery.
      */
     var audioVolume: Double
 

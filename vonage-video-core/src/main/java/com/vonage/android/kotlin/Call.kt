@@ -41,6 +41,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
@@ -199,6 +200,9 @@ class Call internal constructor(
 
     /** Hidden subscriber for receiving captions from the publisher's own stream */
     private var selfCaptionsSubscriber: VonageSubscriber? = null
+
+    /** In-flight rebuild of [selfCaptionsSubscriber]; a newer one cancels it. */
+    private var selfCaptionsRebuildJob: Job? = null
     
     /** Tracks whether captions are currently enabled */
     private var captionsEnabled: Boolean = false
@@ -669,31 +673,26 @@ class Call internal constructor(
 
     /**
      * Creates a hidden subscriber for the publisher's own stream to receive self-captions.
-     * Video is disabled to avoid rendering overhead; audio stays subscribed but muted via
-     * [VonageSubscriber.audioVolume] to avoid echo without losing caption delivery.
-     * Releases any previous hidden subscriber at the moment the new one takes over, so two
-     * consecutive restarts never leave an orphan.
+     * Confirmed on device: unsubscribing from audio stops caption delivery, so it stays
+     * subscribed muted via [VonageSubscriber.audioVolume] instead; video stays off.
+     * Cancels any pending rebuild and releases the previous subscriber once the new one is up.
      */
     @Suppress("TooGenericExceptionCaught")
     private fun createHiddenSelfSubscriber(stream: VonageStream) {
-        coroutineScope.launch {
+        selfCaptionsRebuildJob?.cancel()
+        selfCaptionsRebuildJob = coroutineScope.launch {
             try {
                 val subscriber = withContext(Dispatchers.Main) {
                     session.subscribe(context, stream)
                 }
-                // Stay subscribed to audio and mute via volume instead of subscribeToAudio =
-                // false: unsubscribing from audio also stops this SDK from ever delivering
-                // captions for the stream, even though hasCaptions keeps reporting true.
                 subscriber.subscribeToAudio = true
                 subscriber.audioVolume = HIDDEN_SELF_SUBSCRIBER_MUTED_VOLUME
                 subscriber.subscribeToVideo = false
                 subscriber.subscribeToCaptions = true
                 subscriber.setCaptionsListener(selfCaptionsDelegate)
                 applyCaptionsTranslationIfSet(subscriber)
-                // Captions may have been disabled while session.subscribe was in flight on
-                // Dispatchers.Main; without this check the new subscriber would stay active
-                // and keep delivering own captions after the user turned them off.
-                if (!captionsEnabled) {
+                // Captions may be off, or a newer rebuild may have superseded this one, by now.
+                if (!captionsEnabled || !isActive) {
                     unsubscribeHiddenSelfSubscriber(subscriber)
                     return@launch
                 }
@@ -707,10 +706,7 @@ class Call internal constructor(
         }
     }
 
-    /**
-     * Cleans up the hidden self-captions subscriber.
-     * Removes listeners and unsubscribes from the session.
-     */
+    /** Removes listeners and unsubscribes the hidden self-captions subscriber. */
     private fun cleanupHiddenSelfSubscriber() {
         selfCaptionsSubscriber?.let { subscriber ->
             selfCaptionsSubscriber = null
