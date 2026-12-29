@@ -688,12 +688,12 @@ class Call internal constructor(
         selfCaptionsRebuildJob?.cancel()
         selfCaptionsRebuildJob = coroutineScope.launch {
             try {
-                // NonCancellable: a cancellation landing while session.subscribe is in flight
-                // must not discard its result before we get a reference to clean it up —
-                // otherwise the real SDK subscriber it already created would leak. The explicit
-                // captionsEnabled/isActive check below still decides whether to keep or drop it.
-                val subscriber = withContext(Dispatchers.Main + NonCancellable) {
-                    session.subscribe(context, stream)
+                // NonCancellable must be the sole context here, not combined with
+                // Dispatchers.Main, or a cancellation can still discard the subscribe result.
+                val subscriber = withContext(NonCancellable) {
+                    withContext(Dispatchers.Main) {
+                        session.subscribe(context, stream)
+                    }
                 }
                 subscriber.subscribeToAudio = true
                 subscriber.audioVolume = HIDDEN_SELF_SUBSCRIBER_MUTED_VOLUME
