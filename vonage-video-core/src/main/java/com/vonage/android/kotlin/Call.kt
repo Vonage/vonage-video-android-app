@@ -203,8 +203,12 @@ class Call internal constructor(
 
     /** In-flight rebuild of [selfCaptionsSubscriber]; a newer one cancels it. */
     private var selfCaptionsRebuildJob: Job? = null
+
+    /** Guards the read-check-replace of [selfCaptionsSubscriber]: coroutineScope is IO-dispatched. */
+    private val selfCaptionsLock = Any()
     
     /** Tracks whether captions are currently enabled */
+    @Volatile
     private var captionsEnabled: Boolean = false
     
     /** Flag for deferred self-captions subscription when publisher stream not yet available */
@@ -675,7 +679,8 @@ class Call internal constructor(
      * Creates a hidden subscriber for the publisher's own stream to receive self-captions.
      * Confirmed on device: unsubscribing from audio stops caption delivery, so it stays
      * subscribed muted via [VonageSubscriber.audioVolume] instead; video stays off.
-     * Cancels any pending rebuild and releases the previous subscriber once the new one is up.
+     * Cancels any pending rebuild, and installs or discards the subscriber under
+     * [selfCaptionsLock] so a concurrent rebuild or cleanup can't race the replacement.
      */
     @Suppress("TooGenericExceptionCaught")
     private fun createHiddenSelfSubscriber(stream: VonageStream) {
@@ -691,15 +696,18 @@ class Call internal constructor(
                 subscriber.subscribeToCaptions = true
                 subscriber.setCaptionsListener(selfCaptionsDelegate)
                 applyCaptionsTranslationIfSet(subscriber)
-                // Captions may be off, or a newer rebuild may have superseded this one, by now.
-                if (!captionsEnabled || !isActive) {
-                    unsubscribeHiddenSelfSubscriber(subscriber)
-                    return@launch
+                // Re-checked (and replaced) under selfCaptionsLock: captionsEnabled or isActive
+                // may have flipped, on another thread, between this check and the write below.
+                synchronized(selfCaptionsLock) {
+                    if (!captionsEnabled || !isActive) {
+                        unsubscribeHiddenSelfSubscriber(subscriber)
+                    } else {
+                        val previousSubscriber = selfCaptionsSubscriber
+                        selfCaptionsSubscriber = subscriber
+                        previousSubscriber?.let(::unsubscribeHiddenSelfSubscriber)
+                        vonageLogger.d(TAG, "Created hidden self-captions subscriber for stream ${stream.streamId}")
+                    }
                 }
-                val previousSubscriber = selfCaptionsSubscriber
-                selfCaptionsSubscriber = subscriber
-                previousSubscriber?.let(::unsubscribeHiddenSelfSubscriber)
-                vonageLogger.d(TAG, "Created hidden self-captions subscriber for stream ${stream.streamId}")
             } catch (e: Exception) {
                 vonageLogger.e(TAG, "Failed to create hidden self-captions subscriber", e)
             }
@@ -708,9 +716,11 @@ class Call internal constructor(
 
     /** Removes listeners and unsubscribes the hidden self-captions subscriber. */
     private fun cleanupHiddenSelfSubscriber() {
-        selfCaptionsSubscriber?.let { subscriber ->
-            selfCaptionsSubscriber = null
-            unsubscribeHiddenSelfSubscriber(subscriber)
+        synchronized(selfCaptionsLock) {
+            selfCaptionsSubscriber?.let { subscriber ->
+                selfCaptionsSubscriber = null
+                unsubscribeHiddenSelfSubscriber(subscriber)
+            }
         }
     }
 
