@@ -11,6 +11,7 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import kotlinx.coroutines.CoroutineDispatcher
 import javax.inject.Singleton
 
 @Module
@@ -27,7 +28,8 @@ object VideoEffectsModule {
     @Singleton
     fun provideUserBackgroundRepository(
         @ApplicationContext context: Context,
-    ): UserBackgroundRepository = DefaultUserBackgroundRepository(context)
+        @IODispatcher ioDispatcher: CoroutineDispatcher,
+    ): UserBackgroundRepository = DefaultUserBackgroundRepository(context, ioDispatcher)
 
     @Provides
     @Singleton

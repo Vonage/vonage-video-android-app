@@ -52,12 +52,17 @@ dependencies {
     implementation(libs.vonage.android.sdk)
     enabledImplementation(libs.vonage.android.video.transformers)
     enabledImplementation(libs.androidx.activity.compose)
+    enabledImplementation(libs.androidx.exifinterface)
 
     testImplementation(libs.junit)
+    testImplementation(libs.junit.jupiter.params)
     testImplementation(libs.mockk)
     testImplementation(libs.turbine)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(kotlin("test"))
+    testImplementation(libs.junit.junit)
+    testImplementation(libs.robolectric)
     testRuntimeOnly(libs.junit.jupiter.engine)
+    testRuntimeOnly(libs.junit.vintage.engine)
     testRuntimeOnly(libs.junit.platform.launcher)
 }

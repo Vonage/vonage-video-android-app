@@ -1,5 +1,6 @@
 package com.vonage.android.kotlin.internal
 
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
@@ -11,6 +12,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.sample
+import kotlinx.coroutines.withContext
 
 /** Type alias for mapping subscriber IDs to their audio levels */
 typealias SubscriberAudioLevels = MutableMap<String, Float>
@@ -45,12 +47,16 @@ data class ActiveSpeakerChangedPayload(
  *
  * @param throttleTimeMs Minimum time between speaker change calculations (default 1000ms)
  * @param coroutineScope Scope for running audio level calculations
+ * @param dispatcher Dispatcher that tracker state is confined to, one task at a time
  */
 @OptIn(FlowPreview::class)
 class ActiveSpeakerTracker(
     throttleTimeMs: Long = 1000L,
-    coroutineScope: CoroutineScope = CoroutineScope(Dispatchers.Main)
+    coroutineScope: CoroutineScope = CoroutineScope(Dispatchers.Main),
+    dispatcher: CoroutineDispatcher = Dispatchers.Default,
 ) {
+    private val stateDispatcher = dispatcher.limitedParallelism(1)
+
     private val subscriberAudioLevelsBySubscriberId: SubscriberAudioLevels = mutableMapOf()
 
     private val _activeSpeaker = MutableStateFlow(ActiveSpeakerInfo(null, 0F))
@@ -79,9 +85,11 @@ class ActiveSpeakerTracker(
      * @param subscriberId The ID of the removed subscriber
      */
     suspend fun onSubscriberDestroyed(subscriberId: String) {
-        subscriberAudioLevelsBySubscriberId.remove(subscriberId)
-        if (_activeSpeaker.value.streamId == subscriberId) {
-            _activeSpeaker.value = ActiveSpeakerInfo(null, 0F)
+        withContext(stateDispatcher) {
+            subscriberAudioLevelsBySubscriberId.remove(subscriberId)
+            if (_activeSpeaker.value.streamId == subscriberId) {
+                _activeSpeaker.value = ActiveSpeakerInfo(null, 0F)
+            }
         }
         calculateActiveSpeaker()
     }
@@ -93,7 +101,9 @@ class ActiveSpeakerTracker(
      * @param movingAvg The moving average audio level
      */
     suspend fun onSubscriberAudioLevelUpdated(streamId: String, movingAvg: Float) {
-        subscriberAudioLevelsBySubscriberId[streamId] = movingAvg
+        withContext(stateDispatcher) {
+            subscriberAudioLevelsBySubscriberId[streamId] = movingAvg
+        }
         calculateActiveSpeaker()
     }
 
@@ -102,6 +112,12 @@ class ActiveSpeakerTracker(
     }
 
     private suspend fun internalCalculateActiveSpeaker() {
+        val payload = withContext(stateDispatcher) { updateActiveSpeaker() } ?: return
+        _activeSpeakerChanges.emit(payload)
+    }
+
+    /** Must run on [stateDispatcher]. */
+    private fun updateActiveSpeaker(): ActiveSpeakerChangedPayload? {
         var maxMovingAvg = 0F
         var maxSubscriberId: String? = null
         for ((subscriberId, movingAvg) in subscriberAudioLevelsBySubscriberId) {
@@ -113,14 +129,12 @@ class ActiveSpeakerTracker(
         val newActiveSpeaker = ActiveSpeakerInfo(maxSubscriberId, maxMovingAvg)
         val currentActiveSpeaker = _activeSpeaker.value
 
-        if (newActiveSpeaker.streamId != currentActiveSpeaker.streamId
-            && newActiveSpeaker.movingAvg > ACTIVE_SPEAKER_AUDIO_LEVEL_THRESHOLD) {
-            val previousActiveSpeaker = currentActiveSpeaker.copy()
-            _activeSpeaker.value = newActiveSpeaker
-
-            val payload = ActiveSpeakerChangedPayload(previousActiveSpeaker, newActiveSpeaker)
-            _activeSpeakerChanges.emit(payload)
+        if (newActiveSpeaker.streamId == currentActiveSpeaker.streamId
+            || newActiveSpeaker.movingAvg <= ACTIVE_SPEAKER_AUDIO_LEVEL_THRESHOLD) {
+            return null
         }
+        _activeSpeaker.value = newActiveSpeaker
+        return ActiveSpeakerChangedPayload(currentActiveSpeaker, newActiveSpeaker)
     }
 
     private companion object {

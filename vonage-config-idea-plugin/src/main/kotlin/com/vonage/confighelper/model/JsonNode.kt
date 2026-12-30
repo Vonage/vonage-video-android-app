@@ -15,11 +15,19 @@ sealed class JsonNode {
 
     data class ValueNode(
         override val key: String,
-        val value: String
+        val value: String,
+        val type: ValueType = ValueType.STRING,
     ) : JsonNode()
 
     data class ErrorNode(
         override val key: String,
         val error: String
     ) : JsonNode()
+
+    enum class ValueType {
+        STRING,
+        BOOLEAN,
+        NUMBER,
+        NULL,
+    }
 }

@@ -13,8 +13,6 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Bluetooth
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,6 +27,7 @@ import com.vonage.android.compose.modifier.conditional
 import com.vonage.android.compose.theme.VonageVideoTheme
 import com.vonage.android.compose.vivid.icons.VividIcons
 import com.vonage.android.compose.vivid.icons.solid.AudioMid
+import com.vonage.android.compose.vivid.icons.solid.Bluetooth
 import com.vonage.android.compose.vivid.icons.solid.Call
 import com.vonage.android.compose.vivid.icons.solid.Headset2
 import com.vonage.audioselector.AudioDeviceSelector.AudioDevice
@@ -149,7 +148,7 @@ private fun AudioDevice.toLabel(): String =
 fun AudioDeviceType.toImageVector(): ImageVector =
     when (this) {
         AudioDeviceType.EARPIECE -> VividIcons.Solid.Call
-        AudioDeviceType.BLUETOOTH -> Icons.Default.Bluetooth
+        AudioDeviceType.BLUETOOTH -> VividIcons.Solid.Bluetooth
         AudioDeviceType.SPEAKER -> VividIcons.Solid.AudioMid
         AudioDeviceType.WIRED_HEADSET -> VividIcons.Solid.Headset2
     }

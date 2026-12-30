@@ -2,7 +2,10 @@ package com.vonage.android.fx.data
 
 import com.vonage.android.kotlin.model.CaptureResolution
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.CsvSource
 
 class ImageCropUtilsTest {
 
@@ -64,5 +67,69 @@ class ImageCropUtilsTest {
 
         // Then
         assertEquals(720 to 1280, result)
+    }
+
+    @ParameterizedTest
+    @CsvSource(
+        "8000, 6000, 720, 1280, 4",
+        "8000, 6000, 1080, 1920, 2",
+        "6000, 8000, 720, 1280, 4",
+        "6000, 8000, 1080, 1920, 4",
+        "4000, 3000, 1080, 1920, 1",
+        "20000, 1500, 1080, 1920, 1",
+        "1500, 20000, 1080, 1920, 1",
+        "720, 1280, 720, 1280, 1",
+        "100, 100, 720, 1280, 1",
+    )
+    fun `calculateInSampleSizeToCover keeps both sides at or above the target`(
+        srcW: Int,
+        srcH: Int,
+        reqW: Int,
+        reqH: Int,
+        expected: Int,
+    ) {
+        assertEquals(expected, calculateInSampleSizeToCover(srcW, srcH, reqW, reqH))
+    }
+
+    @ParameterizedTest
+    @CsvSource(
+        "8000, 6000, 1080, 1920, 4",
+        "20000, 1500, 720, 1280, 4",
+        "20000, 1500, 1080, 1920, 2",
+        "1500, 20000, 1080, 1920, 2",
+        "20000, 4000, 720, 1280, 8",
+        "100, 100, 720, 1280, 1",
+    )
+    fun `calculateInSampleSizeWithinBudget caps decoded pixels at four times the target`(
+        srcW: Int,
+        srcH: Int,
+        reqW: Int,
+        reqH: Int,
+        expected: Int,
+    ) {
+        val sampleSize = calculateInSampleSizeWithinBudget(srcW, srcH, reqW, reqH)
+
+        assertEquals(expected, sampleSize)
+        val decodedPixels = ((srcW + sampleSize - 1) / sampleSize).toLong() * ((srcH + sampleSize - 1) / sampleSize)
+        assertTrue(decodedPixels <= 4L * reqW * reqH)
+    }
+
+    @ParameterizedTest
+    @CsvSource(
+        "8000, 6000, 2312, 0, 3375, 6000",
+        "6000, 8000, 750, 0, 4500, 8000",
+        "20000, 1500, 9578, 0, 843, 1500",
+        "1500, 20000, 0, 8667, 1500, 2666",
+        "1080, 1920, 0, 0, 1080, 1920",
+    )
+    fun `centerCropRect returns the centered 1080p-ratio window`(
+        srcW: Int,
+        srcH: Int,
+        left: Int,
+        top: Int,
+        width: Int,
+        height: Int,
+    ) {
+        assertEquals(CropRect(left, top, width, height), centerCropRect(srcW, srcH, 1080, 1920))
     }
 }

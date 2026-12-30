@@ -14,6 +14,10 @@ java {
 
 kotlin {
     jvmToolchain(21)
+    compilerOptions {
+        // Otherwise Kotlin overrides @Internal interface defaults, failing verifyPlugin.
+        jvmDefault.set(org.jetbrains.kotlin.gradle.dsl.JvmDefaultMode.NO_COMPATIBILITY)
+    }
 }
 
 repositories {
@@ -38,7 +42,7 @@ dependencies {
     intellijPlatform {
         intellijIdeaCommunity("2025.2")
         bundledPlugin("org.jetbrains.kotlin")
-        bundledPlugins("org.jetbrains.plugins.gradle")
+        bundledPlugins("org.jetbrains.plugins.gradle", "com.intellij.modules.json")
         testFramework(org.jetbrains.intellij.platform.gradle.TestFrameworkType.Platform)
         pluginVerifier()
         zipSigner()

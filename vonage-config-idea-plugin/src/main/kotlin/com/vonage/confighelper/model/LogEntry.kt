@@ -1,9 +1,9 @@
 package com.vonage.confighelper.model
 
-import java.util.Date
+import java.time.LocalTime
 
 data class LogEntry(
-    val timestamp: Date,
+    val time: LocalTime,
     val message: String,
     val level: LogLevel = LogLevel.INFO
 ) {
