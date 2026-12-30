@@ -2,6 +2,7 @@ package com.vonage.android.meetingroom.internal.screen
 
 import androidx.compose.runtime.Immutable
 import com.vonage.android.archiving.ArchivingUiState
+import com.vonage.android.captions.CaptionsNotice
 import com.vonage.android.captions.CaptionsUiState
 import com.vonage.android.fx.data.UserBackgroundRepository
 import com.vonage.android.fx.ui.VideoBackgroundItem
@@ -43,6 +44,8 @@ internal data class MeetingRoomUiState(
     val recordingStartedByOthers: Boolean = false,
     /** Transient "transcription started/stopped" toast; null when nothing is shown. */
     val transcriptionNotification: TranscriptionNotification? = null,
+    /** Transient "captions restart failed" toast; null when nothing is shown. */
+    val captionsNotice: CaptionsNotice? = null,
 )
 
 internal enum class TranscriptionNotification {

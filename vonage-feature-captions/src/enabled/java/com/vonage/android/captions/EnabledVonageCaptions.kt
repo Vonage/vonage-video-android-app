@@ -2,12 +2,18 @@ package com.vonage.android.captions
 
 import com.vonage.android.captions.data.CaptionsRepository
 import com.vonage.android.kotlin.model.CallFacade
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 
 class EnabledVonageCaptions(
     private val captionsRepository: CaptionsRepository,
 ) : VonageCaptions {
 
     override val isCapable: Boolean = true
+
+    private val _notices = MutableSharedFlow<CaptionsNotice>(replay = 0, extraBufferCapacity = 1)
+    override val notices: Flow<CaptionsNotice> = _notices.asSharedFlow()
 
     private var call: CallFacade? = null
     private var sessionKey: String = ""
@@ -40,5 +46,13 @@ class EnabledVonageCaptions(
         } else {
             Result.failure(Exception("Captions are not enabled"))
         }
+
+    override fun restartOwnCaptions() {
+        if (isEnabled) call?.restartOwnCaptions()
+    }
+
+    override suspend fun onRestartFailed() {
+        if (disable().isSuccess) _notices.emit(CaptionsNotice.RESTART_FAILED)
+    }
 
 }

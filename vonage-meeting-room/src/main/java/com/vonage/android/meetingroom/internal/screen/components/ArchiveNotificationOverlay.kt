@@ -25,7 +25,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.zIndex
 import com.vonage.android.compose.components.NotificationToast
 import com.vonage.android.compose.theme.VonageVideoTheme
+import com.vonage.android.captions.CaptionsNotice
 import com.vonage.android.compose.vivid.icons.VividIcons
+import com.vonage.android.compose.vivid.icons.solid.ClosedCaptioningOff
 import com.vonage.android.compose.vivid.icons.solid.Rec
 import com.vonage.android.compose.vivid.icons.solid.VoicemailTranscript
 import com.vonage.android.meetingroom.R
@@ -36,13 +38,14 @@ private const val OVERLAY_ZINDEX = 11F
 private const val OVERLAY_DURATION_MS = 4000L
 
 /**
- * Recording and transcription toasts, stacked so both stay readable when the two archives
- * start together.
+ * Recording, transcription and captions-restart-failed toasts, stacked so they stay readable
+ * when more than one fires together.
  */
 @Composable
 internal fun ArchiveNotificationOverlay(
     isRecordingStartedByOthers: Boolean,
     transcriptionNotification: TranscriptionNotification?,
+    captionsNotice: CaptionsNotice?,
     modifier: Modifier = Modifier,
 ) {
     var showRecordingToast by remember { mutableStateOf(false) }
@@ -89,6 +92,25 @@ internal fun ArchiveNotificationOverlay(
                         when (notification) {
                             TranscriptionNotification.STARTED -> R.string.transcription_started_notification
                             TranscriptionNotification.STOPPED -> R.string.transcription_stopped_notification
+                        },
+                    ),
+                )
+            }
+        }
+        // The view model clears the notice after its duration; AnimatedContent keeps the
+        // previous toast on screen while it animates out.
+        AnimatedContent(
+            targetState = captionsNotice,
+            transitionSpec = { toastEnter togetherWith toastExit },
+            label = "captions-notice",
+        ) { notice ->
+            if (notice != null) {
+                NotificationToast(
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    icon = VividIcons.Solid.ClosedCaptioningOff,
+                    text = stringResource(
+                        when (notice) {
+                            CaptionsNotice.RESTART_FAILED -> R.string.captions_restart_failed
                         },
                     ),
                 )

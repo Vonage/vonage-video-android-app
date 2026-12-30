@@ -42,6 +42,9 @@ internal class OpenTokSubscriber(
     override var subscribeToCaptions: Boolean
         get() = raw.subscribeToCaptions
         set(value) { raw.subscribeToCaptions = value }
+    override var audioVolume: Double
+        get() = raw.audioVolume
+        set(value) { raw.audioVolume = value }
 
     override fun reinitializeRenderer() {
         // Reinitialize the renderer by setting the style again

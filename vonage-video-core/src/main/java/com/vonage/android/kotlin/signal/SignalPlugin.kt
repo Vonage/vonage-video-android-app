@@ -65,3 +65,20 @@ interface ChatSignalPlugin : SignalPlugin {
      */
     fun listenUnread(enable: Boolean)
 }
+
+/**
+ * Extended signal plugin interface for signals sent by the server.
+ *
+ * A signal sent through the REST API (for example, a backend webhook) arrives at the SDK
+ * with no source connection. [Call] calls [handleServerSignal] only for those signals, in
+ * addition to the unchanged [SignalPlugin.handleSignal] that every plugin keeps receiving.
+ */
+interface ServerSignalPlugin : SignalPlugin {
+    /**
+     * Processes an incoming signal that has no source connection, i.e. one the server sent.
+     *
+     * @param type Signal type identifier
+     * @param data Signal payload data
+     */
+    fun handleServerSignal(type: String, data: String)
+}

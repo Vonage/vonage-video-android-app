@@ -30,6 +30,7 @@ import com.vonage.android.kotlin.sdk.VonageSessionListener
 import com.vonage.android.kotlin.sdk.VonageStream
 import com.vonage.android.kotlin.sdk.VonageSubscriber
 import com.vonage.android.kotlin.signal.ChatSignalPlugin
+import com.vonage.android.kotlin.signal.ServerSignalPlugin
 import com.vonage.android.kotlin.signal.SignalPlugin
 import com.vonage.logger.vonageLogger
 import kotlinx.collections.immutable.ImmutableList
@@ -42,6 +43,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.coroutineScope
@@ -209,8 +211,15 @@ class Call internal constructor(
 
     /** Hidden subscriber for receiving captions from the publisher's own stream */
     private var selfCaptionsSubscriber: VonageSubscriber? = null
+
+    /** In-flight rebuild of [selfCaptionsSubscriber]; a newer one cancels it. */
+    private var selfCaptionsRebuildJob: Job? = null
+
+    /** Guards the read-check-replace of [selfCaptionsSubscriber]: coroutineScope is IO-dispatched. */
+    private val selfCaptionsLock = Any()
     
     /** Tracks whether captions are currently enabled */
+    @Volatile
     private var captionsEnabled: Boolean = false
     
     /** Flag for deferred self-captions subscription when publisher stream not yet available */
@@ -293,6 +302,9 @@ class Call internal constructor(
                     ""
                 }
                 plugin.handleSignal(type.orEmpty(), data.orEmpty(), senderName, isYou)
+                if (conn == null && plugin is ServerSignalPlugin) {
+                    plugin.handleServerSignal(type.orEmpty(), data.orEmpty())
+                }
             }
         }
         session.setArchiveListener(object : VonageArchiveListener {
@@ -591,6 +603,17 @@ class Call internal constructor(
     }
 
     /**
+     * Rebuilds the hidden own-captions subscriber, e.g. after the backend restarts the captions
+     * job on a session migration. No-op when captions are off; remote subscribers and the
+     * publisher are not touched.
+     */
+    override fun restartOwnCaptions() {
+        coroutineScope.launch {
+            if (captionsEnabled) subscribeOwnCaptions()
+        }
+    }
+
+    /**
      * Translates captions from every current and future subscriber, including the hidden
      * self-subscriber, into [languageCode]; `null` restores the spoken language.
      */
@@ -631,16 +654,7 @@ class Call internal constructor(
                         participant.vonageSubscriber.subscribeToCaptions = true 
                     }
                 
-                // Create hidden self-subscriber
-                val publisherVonagePublisher = publisher()?.vonagePublisher
-                val publisherStream = publisherVonagePublisher?.stream
-                if (publisherStream != null) {
-                    // Ensure publisher stream is registered before subscribing
-                    session.registerPublisherStream(publisherVonagePublisher)
-                    createHiddenSelfSubscriber(publisherStream)
-                } else {
-                    pendingSelfCaptionsSubscription = true
-                }
+                subscribeOwnCaptions()
             } else {
                 // Disable captions on all remote subscribers
                 participants.values.filterIsInstance<ParticipantState>()
@@ -656,39 +670,89 @@ class Call internal constructor(
     }
 
     /**
+     * Registers the publisher stream and creates the hidden self-captions subscriber, or defers
+     * to [onStreamCreated] when the publisher stream isn't available yet. Used both by
+     * [setCaptions] and by [restartOwnCaptions].
+     */
+    private fun subscribeOwnCaptions() {
+        val publisherVonagePublisher = publisher()?.vonagePublisher
+        val publisherStream = publisherVonagePublisher?.stream
+        if (publisherStream != null) {
+            // Ensure publisher stream is registered before subscribing
+            session.registerPublisherStream(publisherVonagePublisher)
+            createHiddenSelfSubscriber(publisherStream)
+        } else {
+            pendingSelfCaptionsSubscription = true
+        }
+    }
+
+    /**
      * Creates a hidden subscriber for the publisher's own stream to receive self-captions.
-     * Configures the subscriber with audio and video disabled to avoid echo and rendering overhead.
+     * Confirmed on device: unsubscribing from audio stops caption delivery, so it stays
+     * subscribed muted via [VonageSubscriber.audioVolume] instead; video stays off.
+     * Cancels any pending rebuild, and installs or discards the subscriber under
+     * [selfCaptionsLock] so a concurrent rebuild or cleanup can't race the replacement.
      */
     @Suppress("TooGenericExceptionCaught")
     private fun createHiddenSelfSubscriber(stream: VonageStream) {
-        coroutineScope.launch {
+        selfCaptionsRebuildJob?.cancel()
+        selfCaptionsRebuildJob = coroutineScope.launch {
+            if (!this@Call.coroutineScope.isActive || !captionsEnabled) return@launch
             try {
-                val subscriber = withContext(Dispatchers.Main) {
-                    session.subscribe(context, stream)
+                // NonCancellable must be the sole context here, not combined with
+                // Dispatchers.Main, or a cancellation can still discard the subscribe result.
+                val subscriber = withContext(NonCancellable) {
+                    withContext(Dispatchers.Main) {
+                        session.subscribe(context, stream)
+                    }
                 }
-                subscriber.subscribeToAudio = false
+                subscriber.subscribeToAudio = true
+                subscriber.audioVolume = HIDDEN_SELF_SUBSCRIBER_MUTED_VOLUME
                 subscriber.subscribeToVideo = false
                 subscriber.subscribeToCaptions = true
                 subscriber.setCaptionsListener(selfCaptionsDelegate)
                 applyCaptionsTranslationIfSet(subscriber)
-                selfCaptionsSubscriber = subscriber
-                vonageLogger.d(TAG, "Created hidden self-captions subscriber for stream ${stream.streamId}")
+                // Re-checked (and replaced) under selfCaptionsLock: captionsEnabled or isActive
+                // may have flipped, on another thread, between this check and the write below.
+                synchronized(selfCaptionsLock) {
+                    if (!captionsEnabled || !isActive) {
+                        unsubscribeHiddenSelfSubscriber(subscriber)
+                    } else {
+                        val previousSubscriber = selfCaptionsSubscriber
+                        selfCaptionsSubscriber = subscriber
+                        previousSubscriber?.let(::unsubscribeHiddenSelfSubscriber)
+                        vonageLogger.d(TAG, "Created hidden self-captions subscriber for stream ${stream.streamId}")
+                    }
+                }
             } catch (e: Exception) {
                 vonageLogger.e(TAG, "Failed to create hidden self-captions subscriber", e)
             }
         }
     }
 
-    /**
-     * Cleans up the hidden self-captions subscriber.
-     * Removes listeners and unsubscribes from the session.
-     */
+    /** Removes listeners and unsubscribes the hidden self-captions subscriber. */
     private fun cleanupHiddenSelfSubscriber() {
-        selfCaptionsSubscriber?.let { subscriber ->
-            subscriber.setCaptionsListener(null)
+        synchronized(selfCaptionsLock) {
+            selfCaptionsSubscriber?.let { subscriber ->
+                selfCaptionsSubscriber = null
+                unsubscribeHiddenSelfSubscriber(subscriber)
+            }
+        }
+    }
+
+    /**
+     * Unsubscribes [subscriber] from the session. The server may have already destroyed it
+     * (e.g. during a session migration), so a failing `unsubscribe` is logged and never prevents
+     * creating a new hidden subscriber.
+     */
+    @Suppress("TooGenericExceptionCaught")
+    private fun unsubscribeHiddenSelfSubscriber(subscriber: VonageSubscriber) {
+        subscriber.setCaptionsListener(null)
+        try {
             session.unsubscribe(subscriber)
-            selfCaptionsSubscriber = null
             vonageLogger.d(TAG, "Cleaned up hidden self-captions subscriber")
+        } catch (e: Exception) {
+            vonageLogger.e(TAG, "Failed to unsubscribe hidden self-captions subscriber", e)
         }
     }
     //endregion
@@ -894,5 +958,6 @@ class Call internal constructor(
         private const val ACTIVE_SPEAKER_DEBOUNCE_MILLIS = 250L
         private const val VISIBILITY_MONITOR_ENABLED = false
         private const val DEGRADATION_PREF_RESTART_DELAY_MS = 200L
+        private const val HIDDEN_SELF_SUBSCRIBER_MUTED_VOLUME = 0.0
     }
 }

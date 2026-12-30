@@ -1,5 +1,6 @@
 package com.vonage.android.captions
 
+import app.cash.turbine.test
 import com.vonage.android.captions.data.CaptionsRepository
 import com.vonage.android.kotlin.model.CallFacade
 import io.mockk.coEvery
@@ -139,6 +140,53 @@ class EnabledVonageCaptionsTest {
         sut.init(callFacade, "another-session-key")
 
         assertTrue(sut.disable().isFailure)
+    }
+
+    @Test
+    fun `when restartOwnCaptions with captions on then restart the own captions of the call`() = runTest {
+        coEvery { captionsRepository.enableCaptions(SESSION_KEY) } returns success(null)
+        sut.init(callFacade, SESSION_KEY)
+        sut.enable()
+
+        sut.restartOwnCaptions()
+
+        verify { callFacade.restartOwnCaptions() }
+    }
+
+    @Test
+    fun `when restartOwnCaptions with captions off then does nothing`() = runTest {
+        sut.init(callFacade, SESSION_KEY)
+
+        sut.restartOwnCaptions()
+
+        verify(exactly = 0) { callFacade.restartOwnCaptions() }
+    }
+
+    @Test
+    fun `when onRestartFailed with captions on then turns off locally and emits notice`() = runTest {
+        coEvery { captionsRepository.enableCaptions(SESSION_KEY) } returns success(null)
+        sut.init(callFacade, SESSION_KEY)
+        sut.enable()
+
+        sut.notices.test {
+            sut.onRestartFailed()
+
+            assertEquals(CaptionsNotice.RESTART_FAILED, awaitItem())
+            cancelAndIgnoreRemainingEvents()
+        }
+        verify { callFacade.disableCaptions() }
+        assertTrue(sut.disable().isFailure) // already off: onRestartFailed's disable() already ran
+    }
+
+    @Test
+    fun `when onRestartFailed with captions off then emits nothing`() = runTest {
+        sut.init(callFacade, SESSION_KEY)
+
+        sut.notices.test {
+            sut.onRestartFailed()
+            expectNoEvents()
+        }
+        verify(exactly = 0) { callFacade.disableCaptions() }
     }
 
     private companion object {

@@ -46,6 +46,7 @@
     <!-- Captions -->
     <string name="captions_start">Enable captions</string>
     <string name="captions_stop">Disable captions</string>
+    <string name="captions_restart_failed">Captions were turned off. Turn them on again to continue.</string>
 
     <!-- Notification -->
     <string name="meeting_room_notification_channel_name">Vonage Meeting Room</string>

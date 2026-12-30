@@ -9,6 +9,7 @@ import androidx.lifecycle.viewModelScope
 import com.vonage.android.archiving.ArchiveId
 import com.vonage.android.archiving.ArchiveType
 import com.vonage.android.archiving.ArchivingUiState
+import com.vonage.android.captions.CaptionsNotice
 import com.vonage.android.captions.CaptionsUiState
 import com.vonage.android.fx.data.BackgroundsResult
 import com.vonage.android.fx.data.UserBackgroundRepository
@@ -84,6 +85,7 @@ internal class MeetingRoomViewModel(
     /** Archive types the local user asked to start whose started event has not arrived yet. */
     private val localArchiveStarts = mutableSetOf<ArchiveType>()
     private var transcriptionNotificationJob: Job? = null
+    private var captionsNoticeJob: Job? = null
 
     init {
         if (prebuilt.foregroundServiceEnabled) {
@@ -96,6 +98,9 @@ internal class MeetingRoomViewModel(
                 }
             }
         }
+        container.vonageCaptions.notices
+            .onEach { notice -> onCaptionsNotice(notice) }
+            .launchIn(viewModelScope)
         observeUiStateForPublicBridge()
     }
 
@@ -489,6 +494,21 @@ internal class MeetingRoomViewModel(
     //endregion
 
     //region Captions
+
+    /** Resets the captions button and shows [notice], clearing it after the overlay duration. */
+    private fun onCaptionsNotice(notice: CaptionsNotice) {
+        when (notice) {
+            CaptionsNotice.RESTART_FAILED -> {
+                captionsNoticeJob?.cancel()
+                _uiState.update { state -> state.copy(captionsUiState = CaptionsUiState.IDLE, captionsNotice = notice) }
+                captionsNoticeJob = viewModelScope.launch {
+                    delay(RECORDING_OVERLAY_DELAY_MS)
+                    _uiState.update { state -> state.copy(captionsNotice = null) }
+                }
+            }
+        }
+    }
+
     fun captions(enable: Boolean) {
         if (enable) {
             _uiState.update { state -> state.copy(captionsUiState = CaptionsUiState.ENABLING) }
