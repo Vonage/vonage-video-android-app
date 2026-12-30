@@ -697,6 +697,7 @@ class Call internal constructor(
     private fun createHiddenSelfSubscriber(stream: VonageStream) {
         selfCaptionsRebuildJob?.cancel()
         selfCaptionsRebuildJob = coroutineScope.launch {
+            if (!this@Call.coroutineScope.isActive || !captionsEnabled) return@launch
             try {
                 // NonCancellable must be the sole context here, not combined with
                 // Dispatchers.Main, or a cancellation can still discard the subscribe result.
